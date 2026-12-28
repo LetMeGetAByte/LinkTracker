@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.bglo.linktracker.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +16,8 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+
+import com.bglo.linktracker.repository.UserRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc // lets us send fake HTTP requests without a real server
@@ -47,7 +48,7 @@ class AuthTests {
 	void storesHashNotPassword() throws Exception {
 		register("alice", "password1").andExpect(status().isCreated());
 		// BCrypt hashes always start with "$2"
-		assertThat(users.findByUsername("alice").orElseThrow().getPasswordHash())
+		assertThat(users.findByUsername("alice").orElseThrow().getPassword())
 				.startsWith("$2").doesNotContain("password1");
 	}
 

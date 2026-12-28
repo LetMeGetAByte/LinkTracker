@@ -1,4 +1,4 @@
-package com.bglo.linktracker.auth;
+package com.bglo.linktracker.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

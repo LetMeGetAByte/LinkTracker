@@ -1,4 +1,4 @@
-package com.bglo.linktracker.user;
+package com.bglo.linktracker.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,16 +18,16 @@ public class User {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(nullable = false, unique = true)
     private String username;
 
     @Column(nullable = false)
-    private String passwordHash;
+    private String password;
 
-    public User(String username, String passwordHash){
+    public User(String username, String password){
         this.username = username;
-        this.passwordHash = passwordHash;
+        this.password = password;
     }
 }

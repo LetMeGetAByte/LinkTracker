@@ -1,10 +1,8 @@
-package com.bglo.linktracker.auth;
+package com.bglo.linktracker.service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-import com.bglo.linktracker.user.User;
-import com.bglo.linktracker.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -13,11 +11,15 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.bglo.linktracker.entity.User;
+import com.bglo.linktracker.repository.UserRepository;
+
 // Implementing UserDetailsService is how we tell Spring Security to find users
 // in OUR table. It calls loadUserByUsername() during login.
 @Service
 @RequiredArgsConstructor
 public class AuthService implements UserDetailsService {
+
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
 
@@ -50,7 +52,7 @@ public class AuthService implements UserDetailsService {
         User user = users.findByUsername(normalize(rawUsername)).orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         // Spring has its own User class, so we write its full name here
-        return (org.springframework.security.core.userdetails.User.withUsername(user.getUsername()).password(user.getPasswordHash()).roles("USER")).build();
+        return (org.springframework.security.core.userdetails.User.withUsername(user.getUsername()).password(user.getPassword()).roles("USER")).build();
     }
 
     // Treat Bob and bob as the same account (names are stored in lowercase)

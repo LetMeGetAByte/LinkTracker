@@ -1,4 +1,4 @@
-package com.bglo.linktracker.auth;
+package com.bglo.linktracker.config;
 
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;

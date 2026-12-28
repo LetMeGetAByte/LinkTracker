@@ -1,4 +1,4 @@
-package com.bglo.linktracker.auth;
+package com.bglo.linktracker.controller;
 
 import java.util.Map;
 
@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.bglo.linktracker.dto.RegisterRequest;
+import com.bglo.linktracker.dto.UserDTO;
+import com.bglo.linktracker.service.AuthService;
 
 // There are no login/logout methods here: Spring Security handles those URLs
 // itself (see SecurityConfig).
@@ -34,8 +38,8 @@ public class AuthController {
     // "Who am I?" React calls this on page load to see if the cookie is still
 	// good. Without a valid session, Spring Security answers 401 before this runs.
     @GetMapping("/me")
-    public Map<String, String> me(Authentication authentication) {
-        return Map.of("username", authentication.getName());
+    public UserDTO me(Authentication authentication) {
+        return new UserDTO(authentication.getName());
     }
 
     // --- Turn exceptions into { "message": "..." } for the frontend ---
