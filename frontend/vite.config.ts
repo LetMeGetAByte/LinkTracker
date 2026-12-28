@@ -8,4 +8,9 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  server: {
+    // Forward /api calls to Spring Boot. The browser then sees one origin
+    // (localhost:5173), so cookies work and no CORS setup is needed.
+    proxy: { '/api': 'http://localhost:8080' },
+  },
 })
