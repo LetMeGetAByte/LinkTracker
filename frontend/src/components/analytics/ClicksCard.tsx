@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Stack, Typography } from "@mui/material";
+import { Card, Stack, Typography } from "@mui/material";
 
 import AdsClickIcon from '@mui/icons-material/AdsClick';
 
