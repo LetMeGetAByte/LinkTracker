@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.sql.Timestamp;
 
 import java.io.Serial;
 
@@ -22,5 +23,7 @@ public class Slug {
     private int id;
     private String slug;
     private String url;
+    private int created_by;
+    private Timestamp created_at;
 
 }
