@@ -23,7 +23,6 @@ export default function DailyClicksCard() {
       date.setDate(date.getDate() + i);
 
       d.push([dateFormatter(date), clicks]);
-
     }
     setData(d);
   }, []);
