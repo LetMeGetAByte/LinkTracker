@@ -81,20 +81,13 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
       sx={{
         boxSizing: 'border-box',
         p: 1,
-        height: '100%',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
       }}
     >
-      <Stack direction="column" sx={{ width: 300 }}>
-        <Typography
-          sx={{
-            fontWeight: 500,
-            fontSize: '0.9rem',
-            pt: 1,
-          }}
-        >
+      <Stack sx={{ width: 250 }}>
+        <Typography>
           {
             Icon &&
               <Icon width="8px"
@@ -105,7 +98,7 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
           {xIndex === null ? label : `${data[xIndex]?.[0]}`}
         </Typography>
         <Stack
-          direction="row"
+          direction='row'
           sx={{
             justifyContent: 'space-between',
             alignItems: 'flex-end',
@@ -113,8 +106,9 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
           }}
         >
           <Typography
+            variant='h6'
+            sx={{ fontWeight: 'bold' }}
             component={'div'}
-            sx={{ fontSize: '1.25rem', fontWeight: 500 }}
           >
             {
               data[xIndex ?? data.length - 1]?.[1]
