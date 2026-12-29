@@ -2,20 +2,22 @@ import { useEffect, useState } from 'react';
 
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Card, CircularProgress, type SvgIconTypeMap } from '@mui/material';
-import type { OverridableComponent } from '@mui/material/OverridableComponent';
+import { Card, CircularProgress } from '@mui/material';
 
 import type { SparkLineChartProps } from '@mui/x-charts/SparkLineChart';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
 import { lineClasses } from '@mui/x-charts/LineChart';
 import { chartsAxisHighlightClasses } from '@mui/x-charts/ChartsAxisHighlight';
 
+import type { Icon } from '../../types/Icon';
+import CompactNumber from './CompactNumber';
+
 export type DataPoint = [string, number];
 
 export interface SparkLineCardProps {
     data: DataPoint[],
     label: string,
-    Icon?: OverridableComponent<SvgIconTypeMap<{}, "svg">> & {muiName: string}
+    Icon?: Icon
 }
 
 function genSettings({ data }: Omit<SparkLineCardProps, "label" | "Icon">) {
@@ -105,17 +107,14 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
             borderBottom: 'solid 2px rgba(137, 86, 255, 0.2)',
           }}
         >
-          <Typography
-            variant='h6'
-            sx={{ fontWeight: 'bold' }}
-            component={'div'}
-          >
-            {
-              data[xIndex ?? data.length - 1]?.[1]
-                ? `${data[xIndex ?? data.length - 1]?.[1]}`
-                : <CircularProgress size={16}/>
-            }
-          </Typography>
+          <CompactNumber
+            value={data[xIndex ?? data.length - 1]?.[1]}
+            typographyProps={{
+              variant:'h6',
+              sx:{ fontWeight: 'bold' },
+              component:'div'
+            }}
+          />
 
           <SparkLineChart
             height={40}

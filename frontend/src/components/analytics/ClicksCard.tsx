@@ -1,6 +1,7 @@
 import { Card, Stack, Typography } from "@mui/material";
 
 import AdsClickIcon from '@mui/icons-material/AdsClick';
+import CompactNumber from "./CompactNumber";
 
 export interface ClicksCardProps {
   label: string,
@@ -39,13 +40,14 @@ export default function ClicksCard({ label, value }: ClicksCardProps) {
             alignItems: 'flex-end'
           }}
         >
-          <Typography
-            variant='h6'
-            sx={{ fontWeight: 'bold' }}
-            component={'div'}
-          >
-            {value}
-          </Typography>
+          <CompactNumber
+            value={value}
+            typographyProps={{
+              variant:'h6',
+              sx:{ fontWeight: 'bold' },
+              component:'div'
+            }}
+          />
         </Stack>
       </Stack>
     </Card>

@@ -33,12 +33,10 @@ export default function AnalyticsPage() {
       const ip = `${rng(0,255)}.${rng(0,255)}.${rng(0,255)}.${rng(0,255)}`;
       date.setDate(date.getDate() + rng(0, 90));
 
-      for (let j = 0; j <= rng(0, 25); j++) {
+      for (let j = 0; j <= rng(0, 100); j++) {
         dd.push({ ip, timestamp: date.getTime()});
       }
     }
-
-    console.log(dd);
 
     // Map obj to data wanted by the analytics comps
 
