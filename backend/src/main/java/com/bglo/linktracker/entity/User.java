@@ -19,7 +19,7 @@ public class User {
     @GeneratedValue(
             strategy = GenerationType.IDENTITY
     )
-    private Serial id;
+    private int id;
     private String username;
     private String password;
 

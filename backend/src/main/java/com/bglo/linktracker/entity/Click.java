@@ -20,7 +20,7 @@ public class Click {
     @GeneratedValue(
             strategy = GenerationType.IDENTITY
     )
-    private Serial id;
+    private int id;
     private int slug_id;
     private String ip;
     private Timestamp timestamp;

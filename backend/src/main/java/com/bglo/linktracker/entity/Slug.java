@@ -19,7 +19,7 @@ public class Slug {
     @GeneratedValue(
             strategy = GenerationType.IDENTITY
     )
-    private Serial id;
+    private int id;
     private String slug;
     private String url;
 
