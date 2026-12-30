@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Card, CircularProgress } from '@mui/material';
+import { Card } from '@mui/material';
 
 import type { SparkLineChartProps } from '@mui/x-charts/SparkLineChart';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
