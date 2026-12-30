@@ -1,10 +1,11 @@
 import { createContext, useContext } from 'react'
-import type { deleteAccount, User } from './api'
+import type { User } from './api'
 
 type AuthContextValue = {
     user: User | null
     login: (username: string, password: string) => Promise<void>
     logout: () => Promise<void>
+    changePassword: (currentPassword: string, newPassword: string) => Promise<void>
     deleteAccount: (password: string) => Promise<void>
 }
 

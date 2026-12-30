@@ -26,8 +26,24 @@ export function AuthProvider({children}: { children: ReactNode}) {
         setUser(null)
     }
 
+    // The session can end while the page is open (it timed out, or the password
+    // was changed on another device). Clear the user so ProtectedRoute sends
+    // them to /login instead of leaving them on a page that no longer works.
+    async function clearUserIfExpired(action: Promise<void>) {
+        try {
+            await action
+        } catch (err) {
+            if (err instanceof api.SessionExpiredError) setUser(null)
+            throw err
+        }
+    }
+
+    function changePassword(currentPassword: string, newPassword: string) {
+        return clearUserIfExpired(api.changePassword(currentPassword, newPassword))
+    }
+
     async function deleteAccount(password: string){
-        await api.deleteAccount(password)
+        await clearUserIfExpired(api.deleteAccount(password))
         setUser(null)
     }
 
@@ -40,5 +56,5 @@ export function AuthProvider({children}: { children: ReactNode}) {
         )
     }
 
-    return <AuthContext value={{user, login, logout, deleteAccount}}>{children}</AuthContext>
+    return <AuthContext value={{user, login, logout, changePassword, deleteAccount}}>{children}</AuthContext>
 }
