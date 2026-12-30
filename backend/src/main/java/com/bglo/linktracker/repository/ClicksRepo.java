@@ -6,6 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.io.Serial;
 
-public interface ClicksRepo extends JpaRepository<Click, Serial> {
+public interface ClicksRepo extends JpaRepository<Click, Long> {
 
 }

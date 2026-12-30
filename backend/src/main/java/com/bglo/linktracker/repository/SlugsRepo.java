@@ -5,6 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.io.Serial;
 
-public interface SlugsRepo extends JpaRepository<Slug, Serial> {
+public interface SlugsRepo extends JpaRepository<Slug, Long> {
 
 }
