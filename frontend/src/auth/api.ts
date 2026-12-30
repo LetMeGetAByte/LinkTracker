@@ -53,10 +53,13 @@ export async function logout() {
     if (!res.ok) throw new Error('Logout failed')
 }
 
+// Lets AuthProvider tell "you were logged out" apart from other failures
+export class SessionExpiredError extends Error {}
+
 // Shared by the two account actions below: send JSON, throw if it failed
 async function postAccountAction(url:string, body:object, fallback: string) {
     const res = await post(url, JSON.stringify(body), 'application/json')
-    if(res.status === 401) throw new Error('Your session has expired. Please log in again.')
+    if(res.status === 401) throw new SessionExpiredError('Your session has expired. Please log in again.')
     if(!res.ok) {
         // Show the backend's message, e.g. "Your current password is incorrect"
         const data = await res.json().catch(() => null)
@@ -67,7 +70,7 @@ async function postAccountAction(url:string, body:object, fallback: string) {
 
 export function changePassword(currentPassword: string, newPassword: string){
     return postAccountAction(
-        'api/auth/change-password',
+        '/api/auth/change-password',
         { currentPassword, newPassword},
         'Could not change password',
     )

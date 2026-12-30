@@ -4,7 +4,6 @@ import {
     DialogContentText, DialogTitle, Paper, Stack, TextField, Typography,
 } from "@mui/material";
 
-import { changePassword } from "../auth/api";
 import { useAuth } from "../auth/useAuth";
 import { slateDark, spaceIndigo } from "../theme/colors";
 
@@ -31,6 +30,7 @@ export default function ManageAccountPage() {
 }
 
 function ChangePasswordSection() {
+    const { changePassword } = useAuth()
     const [current, setCurrent] = useState("")
     const [next, setNext] = useState("")
     const [confirm, setConfirm] = useState("")
