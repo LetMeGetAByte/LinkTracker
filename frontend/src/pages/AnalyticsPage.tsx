@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Stack } from "@mui/material";
 
@@ -6,8 +6,10 @@ import DailyClicksCard from "../components/analytics/DailyClicksCard";
 import UniqueClicksCard from "../components/analytics/UniqueClicksCard";
 import ClicksCard from "../components/analytics/ClicksCard";
 import GeoCardCarousel from "../components/analytics/GeoCardCarousel";
+import DetailsCard from "../components/analytics/DetailsCard";
 import type { DataPoint } from "../components/analytics/types/DataPoint";
 import type { DummyTimeData } from "../components/analytics/types/DummyTimeData";
+import type { SlugAnalytics } from "../components/analytics/types/SlugAnalytics";
 
 const dateFormatter = (value: Date) =>
   value.toLocaleDateString(undefined, {
@@ -16,86 +18,98 @@ const dateFormatter = (value: Date) =>
     year: 'numeric',
   });
 
-export default function AnalyticsPage() {
-  const [data, setData] = useState<DataPoint[]>([]);
-  const [timeData, setTimeData] = useState<DummyTimeData[]>([]);
-  const [uniqueData, setUniqueData] = useState<DataPoint[]>([]);
+const DUMMY_LINKS = [
+  { slug: 'summer-promo', url: 'https://example.com/campaigns/summer-promo-2026' },
+  { slug: 'docs', url: 'https://docs.example.com/getting-started' },
+  { slug: 'launch-video', url: 'https://video.example.com/watch?v=launch-2026' },
+  { slug: 'pricing', url: 'https://example.com/pricing?utm_source=newsletter' },
+];
 
-  // TODO: impl real analytics fetching from API
-  useEffect(() => {
-    const rng = (a: number, b: number) => Math.floor((b - a) * Math.random()) + a;
+// TODO: impl real analytics fetching from API
+function generateDummySlugAnalytics(): SlugAnalytics[] {
+  const rng = (a: number, b: number) => Math.floor((b - a) * Math.random()) + a;
 
+  return DUMMY_LINKS.map(({ slug, url }) => {
     const dd: DummyTimeData[] = [];
-    for (let i = 0; i < rng(0, 10000); i++) {
+    for (let i = 0; i < rng(100, 400); i++) {
       const date = new Date();
-      const ip = `${rng(0,255)}.${rng(0,255)}.${rng(0,255)}.${rng(0,255)}`;
+      const ip = `${rng(0, 255)}.${rng(0, 255)}.${rng(0, 255)}.${rng(0, 255)}`;
       date.setDate(date.getDate() + rng(0, 90));
       const fDateStr = dateFormatter(date);
 
-      for (let j = 0; j <= rng(0, 100); j++) {
-        dd.push({ ip, date: fDateStr});
+      for (let j = 0; j <= rng(0, 25); j++) {
+        dd.push({ ip, date: fDateStr });
+      }
+    }
+    return { slug, url, data: dd };
+  });
+}
+
+export default function AnalyticsPage() {
+  const [slugAnalytics] = useState<SlugAnalytics[]>(() => generateDummySlugAnalytics());
+
+  const { timeData, data, uniqueData } = useMemo(() => {
+    const dd = slugAnalytics.flatMap((s) => s.data);
+
+    const eventsByDate = new Map<string, string[]>();
+    for (const o of dd) {
+      const ips = eventsByDate.get(o.date);
+      if (ips) {
+        ips.push(o.ip);
+      } else {
+        eventsByDate.set(o.date, [o.ip]);
       }
     }
 
-    // Map obj to data wanted by the analytics comps
-
-    // reduce {ip, ts} -> {ts, ts count}
-    const dr = dd.reduce<Record<string, number>>(
-      (acc, o) => {
-        const c = acc[o.date] ?? 0;
-        acc[o.date] = c + 1;
-
-        return acc;
-      },
-      {}
+    const sortedDates = Array.from(eventsByDate.keys()).sort(
+      (a, b) => Date.parse(a) - Date.parse(b),
     );
 
-    // reduce {ip, ts} -> {ts, ts count}
-    // count + 1 IFF !(ip in seen)
+    const daily: DataPoint[] = [];
+    const unique: DataPoint[] = [];
     const seen = new Set<string>();
-    const udr = dd.reduce<Record<string, number>>(
-      (acc, o) => {
-        const c = acc[o.date] ?? 0;
-        
-        if (!seen.has(o.ip)) {
-          acc[o.date] = c + 1;
+
+    for (const date of sortedDates) {
+      const ips = eventsByDate.get(date) ?? [];
+      daily.push([date, ips.length]);
+
+      let newUniqueCount = 0;
+      for (const ip of ips) {
+        if (!seen.has(ip)) {
+          seen.add(ip);
+          newUniqueCount++;
         }
+      }
+      unique.push([date, newUniqueCount]);
+    }
 
-        seen.add(o.ip);
-
-        return acc;
-      },
-      {}
-    );
-
-    setTimeData(dd);
-    setData(Object.entries(dr));
-    setUniqueData(Object.entries(udr));
-  }, []);
+    return {
+      timeData: dd,
+      data: daily,
+      uniqueData: unique,
+    };
+  }, [slugAnalytics]);
 
   return (
-    <>
+    <Stack spacing={2}>
       <Stack
         spacing={1}
+        direction="row"
+        useFlexGap
+        sx={{
+          flexWrap: 'wrap',
+          alignItems: 'stretch',
+        }}
       >
-        <Stack
-          spacing={1}
-          direction={'row'}
-          useFlexGap
-          sx={{
-            flexWrap: 'wrap',
-            alignItems: 'stretch'
-          }}
-        >
-          <ClicksCard
-            label='Total Clicks'
-            value={data.reduce((a, dp) => a + dp[1], 0)}
-          />
-          <DailyClicksCard data={data}/>
-          <UniqueClicksCard data={uniqueData}/>
-        </Stack>
-        <GeoCardCarousel data={timeData}/>
+        <ClicksCard
+          label="Total Clicks"
+          value={data.reduce((a, dp) => a + dp[1], 0)}
+        />
+        <DailyClicksCard data={data} />
+        <UniqueClicksCard data={uniqueData} />
       </Stack>
-    </>
-  )
+      <GeoCardCarousel data={timeData} />
+      <DetailsCard slugs={slugAnalytics} />
+    </Stack>
+  );
 }
