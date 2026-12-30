@@ -37,7 +37,6 @@ export default function RegisterPage() {
         >
             <TextField
               label="Username"
-              helperText="3 to 30 letters, numbers, _ or -"
               autoComplete="username"
               required
               value={username}
