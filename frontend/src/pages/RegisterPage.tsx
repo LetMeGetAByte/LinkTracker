@@ -1,16 +1,28 @@
-import { TextField } from "@mui/material";
-import { useState, type SubmitEvent } from "react";
+import { register } from "../auth/api";
 import AuthLayout from "../layouts/AuthLayout";
 
+import { useState, type SubmitEvent } from "react";
+import { useNavigate } from "react-router";
+import { Alert, TextField } from "@mui/material";
+
 export default function RegisterPage() {
+    const navigate = useNavigate()
+    const [username, setUsername] = useState("")
     const [password, setPassword] = useState("")
+    const [error, setError] = useState("")
     const [confirm, setConfirm] = useState("")
     const mismatch = confirm !== "" && password !== confirm
 
-    function handleSubmit(event: SubmitEvent) {
+    async function handleSubmit(event: SubmitEvent) {
         event.preventDefault()
         if (password !== confirm) return
-        // TODO: call the register API once the backend has one
+        setError('')
+        try {
+            await register(username, password)
+            navigate('/login')
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Something went wrong')
+        }
     }
 
     return (
@@ -23,7 +35,13 @@ export default function RegisterPage() {
             footerLinkLabel="Log in"
             footerLinkTo="/login"
         >
-            <TextField name="email" type="email" label="Email" autoComplete="email" required />
+            <TextField
+              label="Username"
+              autoComplete="username"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
             <TextField
                 type="password"
                 label="Password"
@@ -42,6 +60,7 @@ export default function RegisterPage() {
                 error={mismatch}
                 helperText={mismatch ? "Passwords do not match" : " "}
             />
+            {error && <Alert severity="error">{error}</Alert>}
         </AuthLayout>
     )
 }
