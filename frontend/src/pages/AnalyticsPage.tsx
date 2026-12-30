@@ -5,7 +5,9 @@ import { Stack } from "@mui/material";
 import DailyClicksCard from "../components/analytics/DailyClicksCard";
 import UniqueClicksCard from "../components/analytics/UniqueClicksCard";
 import ClicksCard from "../components/analytics/ClicksCard";
-import type { DataPoint } from "../components/analytics/SparkLineCard";
+import GeoCardCarousel from "../components/analytics/GeoCardCarousel";
+import type { DataPoint } from "../components/analytics/types/DataPoint";
+import type { DummyTimeData } from "../components/analytics/types/DummyTimeData";
 
 const dateFormatter = (value: Date) =>
   value.toLocaleDateString(undefined, {
@@ -16,25 +18,22 @@ const dateFormatter = (value: Date) =>
 
 export default function AnalyticsPage() {
   const [data, setData] = useState<DataPoint[]>([]);
+  const [timeData, setTimeData] = useState<DummyTimeData[]>([]);
   const [uniqueData, setUniqueData] = useState<DataPoint[]>([]);
 
   // TODO: impl real analytics fetching from API
   useEffect(() => {
-    interface DummyData {
-      ip: string,
-      timestamp: number
-    }
-
     const rng = (a: number, b: number) => Math.floor((b - a) * Math.random()) + a;
 
-    const dd: DummyData[] = [];
+    const dd: DummyTimeData[] = [];
     for (let i = 0; i < rng(0, 10000); i++) {
       const date = new Date();
       const ip = `${rng(0,255)}.${rng(0,255)}.${rng(0,255)}.${rng(0,255)}`;
       date.setDate(date.getDate() + rng(0, 90));
+      const fDateStr = dateFormatter(date);
 
       for (let j = 0; j <= rng(0, 100); j++) {
-        dd.push({ ip, timestamp: date.getTime()});
+        dd.push({ ip, date: fDateStr});
       }
     }
 
@@ -43,10 +42,8 @@ export default function AnalyticsPage() {
     // reduce {ip, ts} -> {ts, ts count}
     const dr = dd.reduce<Record<string, number>>(
       (acc, o) => {
-        const date = new Date(o.timestamp);
-        const fDateStr = dateFormatter(date);
-        const c = acc[fDateStr] ?? 0;
-        acc[fDateStr] = c + 1;
+        const c = acc[o.date] ?? 0;
+        acc[o.date] = c + 1;
 
         return acc;
       },
@@ -58,12 +55,10 @@ export default function AnalyticsPage() {
     const seen = new Set<string>();
     const udr = dd.reduce<Record<string, number>>(
       (acc, o) => {
-        const date = new Date(o.timestamp);
-        const fDateStr = dateFormatter(date);
-        const c = acc[fDateStr] ?? 0;
+        const c = acc[o.date] ?? 0;
         
         if (!seen.has(o.ip)) {
-          acc[fDateStr] = c + 1;
+          acc[o.date] = c + 1;
         }
 
         seen.add(o.ip);
@@ -73,6 +68,7 @@ export default function AnalyticsPage() {
       {}
     );
 
+    setTimeData(dd);
     setData(Object.entries(dr));
     setUniqueData(Object.entries(udr));
   }, []);
@@ -81,19 +77,24 @@ export default function AnalyticsPage() {
     <>
       <Stack
         spacing={1}
-        direction={'row'}
-        useFlexGap
-        sx={{
-          flexWrap: 'wrap',
-          alignItems: 'stretch'
-        }}
       >
-        <ClicksCard
-          label='Total Clicks'
-          value={data.reduce((a, dp) => a + dp[1], 0)}
-        />
-        <DailyClicksCard data={data}/>
-        <UniqueClicksCard data={uniqueData}/>
+        <Stack
+          spacing={1}
+          direction={'row'}
+          useFlexGap
+          sx={{
+            flexWrap: 'wrap',
+            alignItems: 'stretch'
+          }}
+        >
+          <ClicksCard
+            label='Total Clicks'
+            value={data.reduce((a, dp) => a + dp[1], 0)}
+          />
+          <DailyClicksCard data={data}/>
+          <UniqueClicksCard data={uniqueData}/>
+        </Stack>
+        <GeoCardCarousel data={timeData}/>
       </Stack>
     </>
   )

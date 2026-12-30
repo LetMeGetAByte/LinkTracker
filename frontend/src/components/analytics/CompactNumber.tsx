@@ -29,7 +29,7 @@ export default function CompactNumber({ value, typographyProps }: CompactNumberP
       {...typographyProps}
     >
       {
-        value
+        value !== undefined
           ? compact(value)
           : <CircularProgress size={16}/>
       }

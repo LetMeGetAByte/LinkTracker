@@ -11,8 +11,7 @@ import { chartsAxisHighlightClasses } from '@mui/x-charts/ChartsAxisHighlight';
 
 import type { Icon } from '../../types/Icon';
 import CompactNumber from './CompactNumber';
-
-export type DataPoint = [string, number];
+import type { DataPoint } from './types/DataPoint';
 
 export interface SparkLineCardProps {
     data: DataPoint[],
