@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.sql.Timestamp;
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
@@ -23,6 +24,6 @@ public class Click {
     private int id;
     private int slug_id;
     private String ip;
-    private Timestamp timestamp;
+    private Instant timestamp;
 
 }

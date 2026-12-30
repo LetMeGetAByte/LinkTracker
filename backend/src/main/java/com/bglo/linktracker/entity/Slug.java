@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.sql.Timestamp;
+import java.time.Instant;
 
 import java.io.Serial;
 
@@ -24,6 +25,6 @@ public class Slug {
     private String slug;
     private String url;
     private int created_by;
-    private Timestamp created_at;
+    private Instant created_at;
 
 }
