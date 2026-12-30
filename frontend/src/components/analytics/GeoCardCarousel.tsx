@@ -198,8 +198,7 @@ export default function GeoCardCarousel({ data }: GeoCardCarouselProps) {
           minWidth: 0,
           overflowX: 'auto',
           scrollSnapType: 'x mandatory',
-          py: 0.5,
-          px: 0.5,
+          py: .5,
           userSelect: 'none',
           cursor: isDragging ? 'grabbing' : 'grab',
           scrollbarWidth: 'none',
@@ -210,9 +209,17 @@ export default function GeoCardCarousel({ data }: GeoCardCarouselProps) {
           <Box
             key={country}
             sx={{
-              flex: '0 0 auto',
+              flexGrow: 1,
+              flexShrink: 0,
+              flexBasis: {
+                xs: '100%',
+                sm: 'calc((100% - 8px) / 2)',
+                md: 'calc((100% - 16px) / 3)',
+                lg: 'calc((100% - 24px) / 4)',
+              },
+              minWidth: 0,
               scrollSnapAlign: 'start',
-              pointerEvents: isDragging ? 'none' : 'auto',
+              pointerEvents: isDragging ? 'none' : 'auto'
             }}
           >
             <GeoCard country={country} data={points} />

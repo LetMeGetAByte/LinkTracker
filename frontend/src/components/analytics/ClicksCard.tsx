@@ -14,14 +14,17 @@ export default function ClicksCard({ label, value }: ClicksCardProps) {
       sx={{
         boxSizing: 'border-box',
         p: 1,
+        width: '100%',
+        height: '100%',
         display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
+        alignItems: 'stretch',
       }}
     >
       <Stack
         sx={{
+          width: '100%',
           height: '100%',
+          justifyContent: 'space-between',
           borderBottom: 'solid 2px rgba(137, 86, 255, 0.2)',
         }}
       >

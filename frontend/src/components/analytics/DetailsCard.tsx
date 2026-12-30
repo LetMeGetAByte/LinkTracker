@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Box,
   Button,
   Card,
   CardActions,
@@ -112,19 +113,17 @@ export default function DetailsCard({ slugs }: DetailsCardProps) {
 
       <CardContent>
         <Stack key={current.slug} spacing={1.5}>
-          <Stack
-            spacing={1}
-            direction="row"
-            useFlexGap
+          <Box
             sx={{
-              flexWrap: 'wrap',
-              alignItems: 'stretch',
+              display: 'grid',
+              gap: 1,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
             }}
           >
             <ClicksCard label="Total Clicks" value={totalClicks} />
             <DailyClicksCard data={dailyData} />
             <UniqueClicksCard data={uniqueData} />
-          </Stack>
+          </Box>
           <GeoCardCarousel data={current.data} />
         </Stack>
       </CardContent>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 
+import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Card } from '@mui/material';
@@ -78,12 +79,13 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
       sx={{
         boxSizing: 'border-box',
         p: 1,
+        width: '100%',
+        height: '100%',
         display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
+        alignItems: 'stretch',
       }}
     >
-      <Stack sx={{ width: 250 }}>
+      <Stack sx={{ width: '100%', minWidth: 0, justifyContent: 'space-between' }}>
         <Typography>
           {
             Icon &&
@@ -96,6 +98,7 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
         </Typography>
         <Stack
           direction='row'
+          spacing={1}
           sx={{
             justifyContent: 'space-between',
             alignItems: 'flex-end',
@@ -106,27 +109,28 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
             value={data[xIndex ?? data.length - 1]?.[1]}
             typographyProps={{
               variant:'h6',
-              sx:{ fontWeight: 'bold' },
+              sx:{ fontWeight: 'bold', flexShrink: 0 },
               component:'div'
             }}
           />
 
-          <SparkLineChart
-            height={40}
-            width={195}
-            area
-            showHighlight
-            color="rgb(137, 86, 255)"
-            onHighlightedAxisChange={(axisItems) => {
-              setXIndex(axisItems[0]?.dataIndex ?? null);
-            }}
-            highlightedAxis={
-              xIndex === null
-                ? []
-                : [{ axisId: 'x-axis', dataIndex: xIndex }]
-            }
-            {...settings}
-          />
+          <Box sx={{ flex: 1, minWidth: 0, height: 40 }}>
+            <SparkLineChart
+              height={40}
+              area
+              showHighlight
+              color="rgb(137, 86, 255)"
+              onHighlightedAxisChange={(axisItems) => {
+                setXIndex(axisItems[0]?.dataIndex ?? null);
+              }}
+              highlightedAxis={
+                xIndex === null
+                  ? []
+                  : [{ axisId: 'x-axis', dataIndex: xIndex }]
+              }
+              {...settings}
+            />
+          </Box>
         </Stack>
       </Stack>
     </Card>

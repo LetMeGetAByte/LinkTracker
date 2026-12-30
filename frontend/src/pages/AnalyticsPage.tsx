@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { Stack } from "@mui/material";
+import { Box, Stack } from "@mui/material";
 
 import DailyClicksCard from "../components/analytics/DailyClicksCard";
 import UniqueClicksCard from "../components/analytics/UniqueClicksCard";
@@ -91,14 +91,12 @@ export default function AnalyticsPage() {
   }, [slugAnalytics]);
 
   return (
-    <Stack spacing={2}>
-      <Stack
-        spacing={1}
-        direction="row"
-        useFlexGap
+    <Stack spacing={2} sx={{ width: '100%' }}>
+      <Box
         sx={{
-          flexWrap: 'wrap',
-          alignItems: 'stretch',
+          display: 'grid',
+          gap: 1,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
         }}
       >
         <ClicksCard
@@ -107,7 +105,7 @@ export default function AnalyticsPage() {
         />
         <DailyClicksCard data={data} />
         <UniqueClicksCard data={uniqueData} />
-      </Stack>
+      </Box>
       <GeoCardCarousel data={timeData} />
       <DetailsCard slugs={slugAnalytics} />
     </Stack>
