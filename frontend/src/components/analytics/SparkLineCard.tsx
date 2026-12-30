@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -52,11 +52,7 @@ function genSettings({ data }: Omit<SparkLineCardProps, "label" | "Icon">) {
 
 export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProps) {
   const [xIndex, setXIndex] = useState<null | number>(null);
-  const [settings, setSettings] = useState<SparkLineChartProps>(genSettings({ data }));
-
-  useEffect(() => {
-    setSettings(genSettings({ data }));
-  }, [data]);
+  const settings = useMemo(() => genSettings({ data }), [data]);
 
   return (
     <Card
