@@ -1,8 +1,10 @@
+import { useState, type SubmitEvent } from "react";
+
+import { peachGlow, spaceIndigo, slateGray, slateDark } from "../theme/colors";
+import Navbar from "../components/Navbar";
+
 import { Box, Typography, Container, TextField } from "@mui/material";
 import CssBaseline from "@mui/material/CssBaseline";
-import { peachGlow, spaceIndigo, slateGray, slateDark } from "../theme/colors";
-import { useState, type SubmitEvent } from "react";
-import Navbar from "../components/Navbar";
 
 export default function HomePage() {
     const [url, setUrl] = useState("")

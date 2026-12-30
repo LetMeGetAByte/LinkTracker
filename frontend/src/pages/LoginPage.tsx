@@ -1,11 +1,24 @@
-import { TextField } from "@mui/material";
-import type { SubmitEvent } from "react";
+import { useAuth } from "../auth/useAuth";
 import AuthLayout from "../layouts/AuthLayout";
 
+import { useState, type SubmitEvent } from "react";
+import { Alert, TextField } from "@mui/material";
+
 export default function LoginPage() {
-    function handleSubmit(event: SubmitEvent) {
+    const { login } = useAuth()
+    const [username, setUsername] = useState("")
+    const [password, setPassword] = useState("")
+    const [error, setError] = useState("")
+
+    async function handleSubmit(event: SubmitEvent) {
         event.preventDefault()
-        // TODO: call the login API once the backend has one
+        setError("")
+        try {
+            // On success `user` gets set, and GuestRoute redirects us to "/"
+            await login(username, password)
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Something went wrong')
+        }
     }
 
     return (
@@ -18,8 +31,22 @@ export default function LoginPage() {
             footerLinkLabel="Register"
             footerLinkTo="/register"
         >
-            <TextField name="email" type="email" label="Email" autoComplete="email" required />
-            <TextField name="password" type="password" label="Password" autoComplete="current-password" required />
+            <TextField
+                label="Username"
+                autoComplete="username"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+            />
+            <TextField
+                label="Password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+            />
+            {error && <Alert severity="error">{error}</Alert>}
         </AuthLayout>
     )
 }

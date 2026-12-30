@@ -1,91 +1,67 @@
 package com.bglo.linktracker.config;
 
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Value;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.ProviderManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 @Configuration
-@EnableWebSecurity
 public class SecurityConfig {
-
-    @Value("${server.port:8080}")
-    private int port;
-
+    
+    // Used in two places: AuthService hashes with it at registration, and
+	// Spring Security checks passwords with it at login.
+	// BCrypt is deliberately slow, which makes stolen hashes hard to crack.
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(csrf -> csrf
-                .spa()
-                .ignoringRequestMatchers("/api/auth/login")
-            )
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    // Every request passes through this chain before reaching a controller
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        return http
+            // PROTECTED ROUTES: list what is public, lock everything else.
+			// New endpoints are then protected by default.   
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/me", "/error").permitAll()
-                .anyRequest().authenticated()
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
+                .anyRequest().authenticated())
+
+            // LOGIN: Spring reads "username" and "password", checks them,
+			// creates a session with a fresh id, and sends it back as the
+			// JSESSIONID cookie. By default it redirects to HTML pages.
+			// React only needs a status code, so we replace that behaviour.
+            .formLogin(form -> form
+                .loginProcessingUrl("/api/auth/login")
+                .successHandler((req, res, auth) -> res.setStatus(204))
+                .failureHandler((req, res, ex) -> res.setStatus(401))
+                .permitAll()
             )
+
+            // LOGOUT: destroys the session on the server
             .logout(logout -> logout
                 .logoutUrl("/api/auth/logout")
-                .invalidateHttpSession(true)
                 .deleteCookies("JSESSIONID")
-                .logoutSuccessHandler((req, res, auth) -> res.setStatus(200))
-            );
+                .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
+            )
 
-        return http.build();
-    }
+            // CSRF: browsers attach cookies automatically, so another site
+			// could try to make requests as our user. Spring puts a token in
+			// a readable XSRF-TOKEN cookie, and our React code must copy it
+			// into a header. Other sites can't read the cookie to do that.
+            .csrf(csrf -> csrf.spa())
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(String.format("http://localhost:%d", port)));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(true);
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", config);
-        return source;
-    }
-
-    @Bean
-    public AuthenticationManager authenticationManager(
-        UserDetailsService userDetailsService,
-        PasswordEncoder passwordEncoder
-    ) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-        provider.setPasswordEncoder(passwordEncoder);
-        return new ProviderManager(provider);
-    }
-
-    @Bean
-    public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
-        UserDetails testUser = User.builder()
-            .username("test")
-            .password(passwordEncoder.encode("test"))
-            .roles("USER")
+            // Not logged in? Answer 401 rather than redirecting to a page
+            .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .requestCache(cache -> cache.disable())
             .build();
-
-        return new InMemoryUserDetailsManager(testUser);
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        
     }
 }
