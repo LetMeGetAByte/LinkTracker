@@ -26,6 +26,11 @@ export function AuthProvider({children}: { children: ReactNode}) {
         setUser(null)
     }
 
+    async function deleteAccount(password: string){
+        await api.deleteAccount(password)
+        setUser(null)
+    }
+
     // Wait for the answer, or a logged-in user would briefly see the login page
     if(loading){
         return (
@@ -35,5 +40,5 @@ export function AuthProvider({children}: { children: ReactNode}) {
         )
     }
 
-    return <AuthContext value={{user, login, logout}}>{children}</AuthContext>
+    return <AuthContext value={{user, login, logout, deleteAccount}}>{children}</AuthContext>
 }

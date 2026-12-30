@@ -25,7 +25,10 @@ export default function Navbar() {
                     or logout depending on user's auth state
                 */}
                 {user ? (
-                    <>
+                    <>  
+                        <Button component={Link} to="/account" sx={{textTransform: "none", mr: 1, color: "white"}}>
+                            Account
+                        </Button>
                         <Button onClick={logout} sx={{ textTransform: "none", color: "white" }}>
                             Logout
                         </Button>

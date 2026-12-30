@@ -30,4 +30,8 @@ public class User {
         this.username = username;
         this.password = password;
     }
+
+    public void changePassword(String passwordHash){
+        this.password = passwordHash;
+    }
 }

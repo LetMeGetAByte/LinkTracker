@@ -28,9 +28,7 @@ public class AuthService implements UserDetailsService {
 
         // Accented letters and emoji take several bytes, so 72 characters can
 		// still be more than BCrypt's 72 bytes
-        if(password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("Password is too long");
-        }
+        requireFitsBCrypt(password);
 
         if(users.existsByUsername(username)) {
             throw new UsernameTakenException();
@@ -43,6 +41,39 @@ public class AuthService implements UserDetailsService {
             // Two people registered this username at the same instant and the
 			// database's unique constraint caught the second one
             throw new UsernameTakenException();
+        }
+    }
+
+        public void changePassword(String username, String currentPassword, String newPassword) {
+        User user = findAndVerify(username, currentPassword);
+        requireFitsBCrypt(newPassword);
+        user.changePassword(passwordEncoder.encode(newPassword));
+        users.save(user); // the user already has an id, so this is an UPDATE
+    }
+
+    public void deleteAccount(String username, String password) {
+        users.delete(findAndVerify(username, password));
+    }
+
+    // Being logged in isn't enough for these actions. Asking for the password
+    // again stops someone who finds an unlocked laptop from taking the account.
+    private User findAndVerify(String username, String password) {
+        User user = users.findByUsername(username)
+            .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+
+        // Hashes can't be reversed, so matches() hashes the attempt with the
+        // same salt and compares the results
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new IllegalArgumentException("Your current password is incorrect");
+        }
+        return user;
+    }
+
+    // Accented letters and emoji take several bytes, so 72 characters can
+    // still be more than BCrypt's 72 bytes
+    private void requireFitsBCrypt(String password) {
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password is too long");
         }
     }
 

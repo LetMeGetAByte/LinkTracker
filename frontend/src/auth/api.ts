@@ -52,3 +52,27 @@ export async function logout() {
     const res = await post('/api/auth/logout')
     if (!res.ok) throw new Error('Logout failed')
 }
+
+// Shared by the two account actions below: send JSON, throw if it failed
+async function postAccountAction(url:string, body:object, fallback: string) {
+    const res = await post(url, JSON.stringify(body), 'application/json')
+    if(res.status === 401) throw new Error('Your session has expired. Please log in again.')
+    if(!res.ok) {
+        // Show the backend's message, e.g. "Your current password is incorrect"
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.message ?? fallback)
+    }
+    
+}
+
+export function changePassword(currentPassword: string, newPassword: string){
+    return postAccountAction(
+        'api/auth/change-password',
+        { currentPassword, newPassword},
+        'Could not change password',
+    )
+}
+
+export function deleteAccount(password: string){
+    return postAccountAction('/api/auth/delete-account', {password}, 'Could not delete account')
+}

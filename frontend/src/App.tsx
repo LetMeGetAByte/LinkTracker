@@ -6,6 +6,7 @@ import AnalyticsPage from './pages/AnalyticsPage'
 import { AuthProvider } from './auth/AuthProvider'
 import { GuestRoute, ProtectedRoute } from './auth/RouteGuards'
 import MainLayout from './layouts/MainLayout'
+import ManageAccountPage from './pages/ManageAccountPage'
 
 function App() {
 
@@ -25,6 +26,7 @@ function App() {
 
             <Route element={<ProtectedRoute/>}>
               <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/account" element={<ManageAccountPage/>} />
             </Route>
 
           </Route>
