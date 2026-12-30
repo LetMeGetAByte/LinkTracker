@@ -12,7 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.bglo.linktracker.entity.User;
-import com.bglo.linktracker.repository.UserRepository;
+import com.bglo.linktracker.repository.UsersRepo;
 
 // Implementing UserDetailsService is how we tell Spring Security to find users
 // in OUR table. It calls loadUserByUsername() during login.
@@ -20,7 +20,7 @@ import com.bglo.linktracker.repository.UserRepository;
 @RequiredArgsConstructor
 public class AuthService implements UserDetailsService {
 
-    private final UserRepository users;
+    private final UsersRepo users;
     private final PasswordEncoder passwordEncoder;
 
     public void register(String rawUsername, String password){
@@ -36,7 +36,7 @@ public class AuthService implements UserDetailsService {
 
         try {
             // encode() adds a random salt and hashes. We only save the result.
-            users.save(new User(username, passwordEncoder.encode(password)));
+            users.save(new User(0, username, passwordEncoder.encode(password))); // id 0 = new row, the database assigns the real id
         } catch (DataIntegrityViolationException e) {
             // Two people registered this username at the same instant and the
 			// database's unique constraint caught the second one
