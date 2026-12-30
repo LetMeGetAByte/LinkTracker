@@ -11,6 +11,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 @Configuration
 public class SecurityConfig {
@@ -23,9 +26,21 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    // Remembers which sessions belong to which user, so we can end them all
+    @Bean
+    SessionRegistry sessionRegistry(){
+        return new SessionRegistryImpl();
+    }
+
+    // Tells the registry when a session ends, so it can forget it
+    @Bean
+    HttpSessionEventPublisher httpSessionEventPublisher(){
+        return new HttpSessionEventPublisher();
+    }
+
     // Every request passes through this chain before reaching a controller
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, SessionRegistry sessionRegistry) throws Exception {
         return http
             // PROTECTED ROUTES: list what is public, lock everything else.
 			// New endpoints are then protected by default.   
@@ -50,6 +65,15 @@ public class SecurityConfig {
                 .logoutUrl("/api/auth/logout")
                 .deleteCookies("JSESSIONID")
                 .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
+            )
+
+            // SESSIONS: -1 means unlimited logins per user. We only turn this on
+            // so logins are recorded in the registry and sessions we expire
+            // are rejected with 401.
+            .sessionManagement(session -> session
+                .maximumSessions(-1)
+                .sessionRegistry(sessionRegistry)
+                .expiredSessionStrategy(event -> event.getResponse().setStatus(401))   
             )
 
             // CSRF: browsers attach cookies automatically, so another site
