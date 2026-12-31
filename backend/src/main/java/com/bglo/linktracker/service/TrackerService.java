@@ -1,53 +1,86 @@
 package com.bglo.linktracker.service;
-import java.time.Instant;
+
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+
 import com.bglo.linktracker.repository.SlugsRepo;
+import com.bglo.linktracker.repository.UsersRepo;
 import com.bglo.linktracker.repository.ClicksRepo;
+
 import com.bglo.linktracker.entity.Slug;
 import com.bglo.linktracker.entity.Click;
-import lombok.RequiredArgsConstructor;
-@RequiredArgsConstructor
+
+@Service
 public class TrackerService {
-    //create slugs and record who made it
-    //get a link from a slug and record all data about whos clicking and sending, delete slugs, update a slug itself to make it a new value
 
-    private final SlugsRepo mySlugRepo;
-    private final ClicksRepo myClickRepo;
+    private final RestClient restClient;
 
-    private static final String WHITELIST =
-            "abcdefghijklmnopqrstuvwxyz"
-                    + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-                    + "0123456789";
+    private final UsersRepo usersRepo;
+    private final SlugsRepo slugsRepo;
+    private final ClicksRepo clicksRepo;
 
-    private String generateSlug(int n) {
-        return ThreadLocalRandom.current()
-                .ints(n, 0, WHITELIST.length())
-                .mapToObj(i -> String.valueOf(WHITELIST.charAt(i)))
-                .collect(Collectors.joining());
+    public TrackerService(
+        RestClient restClient,
+        UsersRepo usersRepo,
+        SlugsRepo slugsRepo,
+        ClicksRepo clicksRepo
+    ) {
+        this.restClient = restClient;
+        this.usersRepo = usersRepo;
+        this.slugsRepo = slugsRepo;
+        this.clicksRepo = clicksRepo;
     }
 
-    public Slug registerSlug(int creatorId, String url) {
-        String mySlug = generateSlug(6);
-        Slug myRealSlug = new Slug(0, mySlug, url, creatorId, Instant.now());
-        return mySlugRepo.save(myRealSlug);
+    // ASCII values offset: 0 -> 48 (0), 1 -> 65 (A), 2 -> 97 (a)
+    private final int[] OFFSETS = {48, 65, 97};
+
+    @Value("${app.slug-length}")
+    private int slugLength;
+
+    // Returns random slug of numbers and letters
+    private String generateSlug(int length) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int ox = random.nextInt(OFFSETS.length);
+        StringBuilder sb = new StringBuilder(length);
+
+        // add offset to initial offset to get the ASCII values for numbers or letters
+        for (int i = 0; i < length; i++) {
+            sb.append((char) (OFFSETS[ox] + random.nextInt(ox == 0 ? 10 : 26)));
+        }
+
+        return sb.toString();
     }
 
-    public String slugToLink(int slugId, int clickerId, String clickerIp) {
-        Slug mySlug = mySlugRepo.getById(slugId);
-        Click myClick = new Click(0, slugId, clickerIp, Instant.now());
-        myClickRepo.save(myClick);
-        return mySlug.getUrl();
+    @Transactional
+    public Slug registerSlug(String url, String username) {
+        String slugString = generateSlug(slugLength);
+        int userId = usersRepo.findByUsername(username).get().getId();
+        Slug slug = new Slug(slugString, url, userId);
+        return slugsRepo.save(slug);
     }
 
-    public void deleteSlug(int slugId) {
-        mySlugRepo.delete(mySlugRepo.getById(slugId));
+    @Transactional
+    public String getUrlFromSlug(String slugString, String clickerIp) {
+        Slug slug = slugsRepo.findBySlug(slugString).get();
+        Click click = new Click(slug.getId(), clickerIp);
+        // TODO: Create an async method to handle click logging
+        clicksRepo.save(click);
+        return slug.getUrl();
     }
 
-    public Slug updateSlug(int slugId) {
-        String newSlug = generateSlug(6);
-        Slug mySlug = mySlugRepo.getById(slugId);
-        mySlug.setSlug(newSlug);
-        return mySlug;
+    @Transactional
+    public void deleteSlug(String slug) {
+        slugsRepo.delete(slugsRepo.findBySlug(slug).get());
+    }
+
+    @Transactional
+    public Slug updateSlug(String oldSlug, String newSlug) {
+        Slug slug = slugsRepo.findBySlug(oldSlug).get();
+        slug.setSlug(newSlug);
+        return slugsRepo.save(slug);
     }
 }
