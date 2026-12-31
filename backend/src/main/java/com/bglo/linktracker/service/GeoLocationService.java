@@ -6,8 +6,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import com.bglo.linktracker.dto.GeoLocationResponse;
 import com.bglo.linktracker.dto.RawClickContext;
+import com.bglo.linktracker.dto.response.GeoLocationResponse;
 import com.bglo.linktracker.entity.Click;
 
 @Service

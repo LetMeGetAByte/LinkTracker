@@ -9,7 +9,6 @@ import java.util.Objects;
 import jakarta.servlet.http.HttpServletRequest;
 
 public record RawClickContext(
-    long slugId,
     String ip,
     String userAgent,
     String referer,
@@ -24,23 +23,21 @@ public record RawClickContext(
 
     /**
      * Create a RawClickContext from a servlet request.
-     * @param slugId The ID of the slug.
      * @param req The servlet request.
      * @return The RawClickContext.
      */
-    public static RawClickContext from(long slugId, HttpServletRequest req) {
+    public static RawClickContext from(HttpServletRequest req) {
         Objects.requireNonNull(req, "req must not be null");
-        return from(slugId, extractClientIp(req), req);
+        return from(extractClientIp(req), req);
     }
 
     /**
      * Create a RawClickContext from a servlet request.
-     * @param slugId The ID of the slug.
      * @param clientIp The client IP address.
      * @param req The servlet request.
      * @return The RawClickContext.
      */
-    public static RawClickContext from(long slugId, String clientIp, HttpServletRequest req) {
+    public static RawClickContext from(String clientIp, HttpServletRequest req) {
         Objects.requireNonNull(req, "req must not be null");
 
         // Extract IP address from clientIp or servlet request
@@ -69,7 +66,6 @@ public record RawClickContext(
         }
 
         return new RawClickContext(
-            slugId,
             ip,
             ua,
             trimToNull(req.getHeader("Referer")),

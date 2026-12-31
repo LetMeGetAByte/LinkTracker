@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
-import com.bglo.linktracker.dto.GeoLocationResponse;
+import com.bglo.linktracker.dto.response.GeoLocationResponse;
 import com.bglo.linktracker.entity.Click;
 import com.bglo.linktracker.entity.Slug;
 import com.bglo.linktracker.entity.Telemetry;
@@ -63,6 +63,8 @@ class RepositorySchemaTests {
 
         assertThat(slugsRepo.existsBySlug("abc12345")).isTrue();
         assertThat(slugsRepo.findBySlug("abc12345")).isPresent();
+        assertThat(slugsRepo.findBySlugAndCreatedBy("abc12345", user.getId())).isPresent();
+        assertThat(slugsRepo.findBySlugAndCreatedBy("abc12345", user.getId() + 999L)).isEmpty();
         assertThat(slugsRepo.findByCreatedBy(user.getId())).hasSize(1);
         assertThat(slugsRepo.findByCreatedByOrderByCreatedAtDesc(user.getId())).hasSize(1);
 

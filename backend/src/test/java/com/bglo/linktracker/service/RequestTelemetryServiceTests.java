@@ -49,7 +49,6 @@ class RequestTelemetryServiceTests {
         String firefoxUa = "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0";
 
         RawClickContext ctx = new RawClickContext(
-            15L,
             "203.0.113.10",
             firefoxUa,
             "https://News.YCombinator.com./item?id=42",
@@ -83,7 +82,6 @@ class RequestTelemetryServiceTests {
             + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1";
 
         RawClickContext ctx = new RawClickContext(
-            20L,
             "198.51.100.12",
             iphoneUa,
             null,
@@ -107,14 +105,14 @@ class RequestTelemetryServiceTests {
 
         Click googlebotClick = service.populate(
             new Click(21L),
-            new RawClickContext(21L, "66.249.66.1", googlebotUa, null, null, Map.of("User-Agent", googlebotUa))
+            new RawClickContext("66.249.66.1", googlebotUa, null, null, Map.of("User-Agent", googlebotUa))
         );
         assertThat(googlebotClick.isBot()).isTrue();
         assertThat(googlebotClick.getBrowser()).isEqualTo("Googlebot");
 
         Click curlClick = service.populate(
             new Click(22L),
-            new RawClickContext(22L, "198.51.100.99", curlUa, null, null, Map.of("User-Agent", curlUa))
+            new RawClickContext("198.51.100.99", curlUa, null, null, Map.of("User-Agent", curlUa))
         );
         assertThat(curlClick.isBot()).isTrue();
         assertThat(curlClick.getBrowser()).isEqualTo("Curl");
@@ -134,7 +132,7 @@ class RequestTelemetryServiceTests {
             "Sec-CH-UA-Platform-Version", "\"15.0.0\""
         );
 
-        RawClickContext ctx = new RawClickContext(23L, "203.0.113.20", reducedUa, null, "en-US", headers);
+        RawClickContext ctx = new RawClickContext("203.0.113.20", reducedUa, null, "en-US", headers);
         Click result = service.populate(new Click(23L), ctx);
 
         assertThat(result.getBrowser()).isEqualTo("Chrome");
@@ -149,25 +147,25 @@ class RequestTelemetryServiceTests {
 
         Click weighted = service.populate(
             new Click(30L),
-            new RawClickContext(30L, "203.0.113.1", null, null, "*;q=0.1, en-GB;q=0.8, de-DE;q=0.9", Map.of())
+            new RawClickContext("203.0.113.1", null, null, "*;q=0.1, en-GB;q=0.8, de-DE;q=0.9", Map.of())
         );
         assertThat(weighted.getLang()).isEqualTo("de-DE");
 
         Click wildcardOnly = service.populate(
             new Click(30L),
-            new RawClickContext(30L, "203.0.113.1", null, null, "*", Map.of())
+            new RawClickContext("203.0.113.1", null, null, "*", Map.of())
         );
         assertThat(wildcardOnly.getLang()).isNull();
 
         Click malformedFallback = service.populate(
             new Click(30L),
-            new RawClickContext(30L, "203.0.113.1", null, null, "en_US;q=notanumber, fr", Map.of())
+            new RawClickContext("203.0.113.1", null, null, "en_US;q=notanumber, fr", Map.of())
         );
         assertThat(malformedFallback.getLang()).isEqualTo("en-US");
 
         Click blankLang = service.populate(
             new Click(30L),
-            new RawClickContext(30L, "203.0.113.1", null, null, "   ", Map.of())
+            new RawClickContext("203.0.113.1", null, null, "   ", Map.of())
         );
         assertThat(blankLang.getLang()).isNull();
     }
@@ -178,45 +176,43 @@ class RequestTelemetryServiceTests {
 
         Click invalidUri = service.populate(
             new Click(31L),
-            new RawClickContext(31L, "203.0.113.1", null, "not a valid :// uri", null, Map.of())
+            new RawClickContext("203.0.113.1", null, "not a valid :// uri", null, Map.of())
         );
         assertThat(invalidUri.getRefererUrl()).isEqualTo("not a valid :// uri");
         assertThat(invalidUri.getRefererDomain()).isNull();
 
         Click relativeUri = service.populate(
             new Click(31L),
-            new RawClickContext(31L, "203.0.113.1", null, "/relative/path", null, Map.of())
+            new RawClickContext("203.0.113.1", null, "/relative/path", null, Map.of())
         );
         assertThat(relativeUri.getRefererUrl()).isEqualTo("/relative/path");
         assertThat(relativeUri.getRefererDomain()).isNull();
 
         Click blankReferer = service.populate(
             new Click(31L),
-            new RawClickContext(31L, "203.0.113.1", null, "   ", null, Map.of())
+            new RawClickContext("203.0.113.1", null, "   ", null, Map.of())
         );
         assertThat(blankReferer.getRefererDomain()).isNull();
     }
 
     @Test
-    void populatePreservesExistingSlugIdAndSetsSlugIdWhenMissing() {
+    void populatePreservesExistingSlugIdAndExistingIpWhenContextIpIsNull() throws Exception {
         RequestTelemetryService service = createService(TEST_SECRET);
-        RawClickContext ctx = new RawClickContext(99L, null, null, null, "en-US", Map.of());
+        RawClickContext ctx = new RawClickContext(null, null, null, "en-US", Map.of());
 
-        Click existingSlugClick = new Click(42L).setIp("203.0.113.50");
-        service.populate(existingSlugClick, ctx);
-        assertThat(existingSlugClick.getSlugId()).isEqualTo(42L);
-        assertThat(existingSlugClick.getIp()).isEqualTo("203.0.113.50");
-        assertThat(existingSlugClick.getVisitorHash()).isNotNull();
+        Click click = new Click(42L).setIp("203.0.113.50");
+        service.populate(click, ctx);
 
-        Click emptyClick = new Click();
-        service.populate(emptyClick, ctx);
-        assertThat(emptyClick.getSlugId()).isEqualTo(99L);
+        assertThat(click.getSlugId()).isEqualTo(42L);
+        assertThat(click.getIp()).isEqualTo("203.0.113.50");
+        assertThat(click.getVisitorHash())
+            .isEqualTo(expectedHmac(TEST_SECRET, "203.0.113.50", null, "en-US"));
     }
 
     @Test
     void populateSkipsUaParsingWhenHeadersEmptyAndProducesNullHashWhenIdentityFieldsAbsent() {
         RequestTelemetryService service = createService(TEST_SECRET);
-        RawClickContext emptyCtx = new RawClickContext(50L, null, null, null, null, Map.of());
+        RawClickContext emptyCtx = new RawClickContext(null, null, null, null, Map.of());
 
         Click result = service.populate(new Click(50L), emptyCtx);
 
@@ -237,8 +233,8 @@ class RequestTelemetryServiceTests {
         RequestTelemetryService ephemeralA = createService("");
         RequestTelemetryService ephemeralB = createService("   ");
 
-        RawClickContext ctx = new RawClickContext(60L, "203.0.113.10", "Mozilla/5.0", null, "en-US", Map.of());
-        RawClickContext differentIpCtx = new RawClickContext(60L, "203.0.113.11", "Mozilla/5.0", null, "en-US", Map.of());
+        RawClickContext ctx = new RawClickContext("203.0.113.10", "Mozilla/5.0", null, "en-US", Map.of());
+        RawClickContext differentIpCtx = new RawClickContext("203.0.113.11", "Mozilla/5.0", null, "en-US", Map.of());
 
         byte[] hashA = serviceA.populate(new Click(60L), ctx).getVisitorHash();
         byte[] hashB = serviceB.populate(new Click(60L), ctx).getVisitorHash();
@@ -262,7 +258,7 @@ class RequestTelemetryServiceTests {
 
         RequestTelemetryService service = createService(TEST_SECRET);
         Click click = new Click(1L);
-        RawClickContext ctx = new RawClickContext(1L, "203.0.113.1", null, null, null, Map.of());
+        RawClickContext ctx = new RawClickContext("203.0.113.1", null, null, null, Map.of());
 
         assertThatThrownBy(() -> service.populate(null, ctx))
             .isInstanceOf(NullPointerException.class);

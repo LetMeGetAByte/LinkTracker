@@ -9,6 +9,8 @@ import com.bglo.linktracker.entity.Slug;
 
 public interface SlugsRepo extends JpaRepository<Slug, Long> {
     Optional<Slug> findBySlug(String slug);
+    
+    Optional<Slug> findBySlugAndCreatedBy(String slug, Long createdBy);
 
     boolean existsBySlug(String slug);
 

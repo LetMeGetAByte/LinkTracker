@@ -58,7 +58,7 @@ class GeoLocationServiceTests {
             .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
 
         Click click = new Click(1L);
-        RawClickContext ctx = new RawClickContext(1L, "24.48.0.1", null, null, null, Map.of());
+        RawClickContext ctx = new RawClickContext("24.48.0.1", null, null, null, Map.of());
 
         Click result = geoLocationService.populate(click, ctx);
 
@@ -83,7 +83,7 @@ class GeoLocationServiceTests {
             .andRespond(withSuccess("{\"query\":\"127.0.0.1\"}", MediaType.APPLICATION_JSON));
 
         Click click = new Click(2L);
-        RawClickContext ctx = new RawClickContext(2L, "127.0.0.1", null, null, null, Map.of());
+        RawClickContext ctx = new RawClickContext("127.0.0.1", null, null, null, Map.of());
 
         Click result = geoLocationService.populate(click, ctx);
 
@@ -124,7 +124,7 @@ class GeoLocationServiceTests {
             .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
 
         Click click = new Click(3L);
-        RawClickContext ctx = new RawClickContext(3L, ipv6, null, null, null, Map.of());
+        RawClickContext ctx = new RawClickContext(ipv6, null, null, null, Map.of());
 
         Click result = geoLocationService.populate(click, ctx);
 
@@ -137,11 +137,11 @@ class GeoLocationServiceTests {
     @Test
     void populateSkipsApiCallWhenIpIsNullOrBlank() {
         Click clickWithNullIp = new Click(4L);
-        RawClickContext nullIpCtx = new RawClickContext(4L, null, null, null, null, Map.of());
+        RawClickContext nullIpCtx = new RawClickContext(null, null, null, null, Map.of());
         assertThat(geoLocationService.populate(clickWithNullIp, nullIpCtx)).isSameAs(clickWithNullIp);
 
         Click clickWithBlankIp = new Click(4L);
-        RawClickContext blankIpCtx = new RawClickContext(4L, "   ", null, null, null, Map.of());
+        RawClickContext blankIpCtx = new RawClickContext("   ", null, null, null, Map.of());
         assertThat(geoLocationService.populate(clickWithBlankIp, blankIpCtx)).isSameAs(clickWithBlankIp);
 
         mockServer.verify();
@@ -156,7 +156,7 @@ class GeoLocationServiceTests {
             .andRespond(withSuccess());
 
         Click click = new Click(5L);
-        RawClickContext ctx = new RawClickContext(5L, "203.0.113.5", null, null, null, Map.of());
+        RawClickContext ctx = new RawClickContext("203.0.113.5", null, null, null, Map.of());
 
         Click result = geoLocationService.populate(click, ctx);
 
@@ -172,7 +172,7 @@ class GeoLocationServiceTests {
             .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
         Click click = new Click(6L);
-        RawClickContext ctx = new RawClickContext(6L, "198.51.100.7", null, null, null, Map.of());
+        RawClickContext ctx = new RawClickContext("198.51.100.7", null, null, null, Map.of());
 
         assertThatThrownBy(() -> geoLocationService.populate(click, ctx))
             .isInstanceOf(RestClientResponseException.class);
@@ -182,7 +182,7 @@ class GeoLocationServiceTests {
     @Test
     void populateRejectsNullArguments() {
         Click click = new Click(7L);
-        RawClickContext ctx = new RawClickContext(7L, "203.0.113.1", null, null, null, Map.of());
+        RawClickContext ctx = new RawClickContext("203.0.113.1", null, null, null, Map.of());
 
         assertThatThrownBy(() -> geoLocationService.populate(null, ctx))
             .isInstanceOf(NullPointerException.class);

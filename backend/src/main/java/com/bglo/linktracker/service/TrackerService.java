@@ -3,6 +3,7 @@ package com.bglo.linktracker.service;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import com.bglo.linktracker.repository.ClicksRepo;
 
 import com.bglo.linktracker.entity.Slug;
+import com.bglo.exception.SlugNotFound;
 import com.bglo.linktracker.dto.RawClickContext;
 import com.bglo.linktracker.entity.Click;
 
@@ -39,28 +41,44 @@ public class TrackerService {
         String slugString = generateSlugString(slugLength);
         Long userId = usersRepo.findByUsername(username).get().getId();
         Slug slug = new Slug(slugString, url, userId);
+
         return slugsRepo.save(slug);
     }
 
     @Transactional
-    public String getUrlFromSlug(String slugString, RawClickContext rawClickContext) {
-        Slug slug = slugsRepo.findBySlug(slugString).get();
-        Click click = new Click(slug.getId());
-        geoLocationService.populate(click, rawClickContext);
-        requestTelemetryService.populate(click, rawClickContext);
-        // TODO: Impl js telemetry extraction
-        clicksRepo.save(click);
-        return slug.getUrl();
+    public Slug getSlug(
+        String slugString,
+        RawClickContext rawClickContext,
+        boolean recordClick
+    ) throws SlugNotFound {
+        Slug slug = slugsRepo.findBySlug(slugString).orElseThrow(SlugNotFound::new);
+
+        if (recordClick) {
+            Click click = new Click(slug.getId());
+    
+            geoLocationService.populate(click, rawClickContext);
+            requestTelemetryService.populate(click, rawClickContext);
+            // TODO: Impl js telemetry extraction
+    
+            clicksRepo.save(click);
+        }
+        
+        return slug;
     }
 
     @Transactional
-    public void deleteSlug(String slug) {
-        slugsRepo.delete(slugsRepo.findBySlug(slug).get());
+    @PreAuthorize("#slug.getCreatedBy().equals(#username)")
+    public void deleteSlug(Slug slug, String username) {
+        slugsRepo.delete(slug);
     }
 
     @Transactional
-    public Slug updateSlug(String oldSlug, String newSlug) {
-        Slug slug = slugsRepo.findBySlug(oldSlug).get();
+    public Slug updateSlug(String oldSlug, String newSlug, String username) {
+        Slug slug = slugsRepo.findBySlugAndCreatedBy(
+            oldSlug,
+            usersRepo.findByUsername(username).get().getId()
+        ).get();
+
         slug.setSlug(newSlug);
         return slugsRepo.save(slug);
     }

@@ -1,6 +1,7 @@
 package com.bglo.linktracker.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import com.bglo.exception.SlugNotFound;
 import com.bglo.linktracker.dto.RawClickContext;
 import com.bglo.linktracker.entity.Click;
 import com.bglo.linktracker.entity.Slug;
@@ -48,10 +50,15 @@ class TrackerServiceIntegrationTests {
         assertThat(created.getCreatedBy()).isEqualTo(user.getId());
         assertThat(slugsRepo.findBySlug(created.getSlug())).isPresent();
 
-        Slug renamed = trackerService.updateSlug(created.getSlug(), "custom99");
+        Slug renamed = trackerService.updateSlug(created.getSlug(), "custom99", user.getUsername());
         assertThat(renamed.getId()).isEqualTo(created.getId());
         assertThat(slugsRepo.findBySlug("custom99")).isPresent();
         assertThat(slugsRepo.findBySlug(created.getSlug())).isEmpty();
+
+        // Lookup without recording a click
+        Slug lookedUp = trackerService.getSlug("custom99", null, false);
+        assertThat(lookedUp.getUrl()).isEqualTo("https://example.com/docs");
+        assertThat(clicksRepo.findBySlugIdOrderByClickedAtDesc(renamed.getId())).isEmpty();
 
         when(geoLocationService.populate(any(Click.class), any(RawClickContext.class))).thenAnswer(inv -> {
             Click click = inv.getArgument(0);
@@ -70,7 +77,6 @@ class TrackerServiceIntegrationTests {
 
         String ua = "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0";
         RawClickContext ctx = new RawClickContext(
-            renamed.getId(),
             "203.0.113.42",
             ua,
             "https://news.ycombinator.com/item?id=123",
@@ -78,8 +84,8 @@ class TrackerServiceIntegrationTests {
             Map.of("User-Agent", ua)
         );
 
-        String resolvedUrl = trackerService.getUrlFromSlug("custom99", ctx);
-        assertThat(resolvedUrl).isEqualTo("https://example.com/docs");
+        Slug resolved = trackerService.getSlug("custom99", ctx, true);
+        assertThat(resolved.getUrl()).isEqualTo("https://example.com/docs");
 
         List<Click> clicks = clicksRepo.findBySlugIdOrderByClickedAtDesc(renamed.getId());
         assertThat(clicks).hasSize(1);
@@ -98,7 +104,9 @@ class TrackerServiceIntegrationTests {
         assertThat(savedClick.getVisitorHash()).hasSize(32);
         assertThat(savedClick.getClickedAt()).isNotNull();
 
-        trackerService.deleteSlug("custom99");
+        trackerService.deleteSlug(resolved, user.getUsername());
         assertThat(slugsRepo.findBySlug("custom99")).isEmpty();
+        assertThatThrownBy(() -> trackerService.getSlug("custom99", null, false))
+            .isInstanceOf(SlugNotFound.class);
     }
 }

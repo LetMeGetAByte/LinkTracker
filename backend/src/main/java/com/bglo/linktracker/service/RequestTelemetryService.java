@@ -75,9 +75,6 @@ public class RequestTelemetryService {
         Objects.requireNonNull(click, "click must not be null");
         Objects.requireNonNull(ctx, "ctx must not be null");
 
-        if (click.getSlugId() == null) {
-            click.setSlugId(ctx.slugId());
-        }
         if (ctx.ip() != null) {
             click.setIp(ctx.ip());
         }

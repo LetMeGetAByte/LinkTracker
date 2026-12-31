@@ -18,9 +18,8 @@ class RawClickContextTests {
         request.addHeader("X-Real-IP", "198.51.100.2");
         request.setRemoteAddr("127.0.0.1");
 
-        RawClickContext ctx = RawClickContext.from(42L, request);
+        RawClickContext ctx = RawClickContext.from(request);
 
-        assertThat(ctx.slugId()).isEqualTo(42L);
         assertThat(ctx.ip()).isEqualTo("203.0.113.10");
     }
 
@@ -31,12 +30,12 @@ class RawClickContextTests {
         realIpRequest.addHeader("X-Real-IP", " 198.51.100.2 ");
         realIpRequest.setRemoteAddr("127.0.0.1");
 
-        assertThat(RawClickContext.from(1L, realIpRequest).ip()).isEqualTo("198.51.100.2");
+        assertThat(RawClickContext.from(realIpRequest).ip()).isEqualTo("198.51.100.2");
 
         MockHttpServletRequest remoteAddrRequest = new MockHttpServletRequest();
         remoteAddrRequest.setRemoteAddr("192.0.2.50");
 
-        assertThat(RawClickContext.from(2L, remoteAddrRequest).ip()).isEqualTo("192.0.2.50");
+        assertThat(RawClickContext.from(remoteAddrRequest).ip()).isEqualTo("192.0.2.50");
     }
 
     @Test
@@ -45,13 +44,13 @@ class RawClickContextTests {
         request.addHeader("X-Forwarded-For", "203.0.113.10");
         request.setRemoteAddr("127.0.0.1");
 
-        RawClickContext explicit = RawClickContext.from(5L, " 198.51.100.55 ", request);
+        RawClickContext explicit = RawClickContext.from(" 198.51.100.55 ", request);
         assertThat(explicit.ip()).isEqualTo("198.51.100.55");
 
-        RawClickContext blankFallback = RawClickContext.from(5L, "   ", request);
+        RawClickContext blankFallback = RawClickContext.from("   ", request);
         assertThat(blankFallback.ip()).isEqualTo("203.0.113.10");
 
-        RawClickContext nullFallback = RawClickContext.from(5L, null, request);
+        RawClickContext nullFallback = RawClickContext.from(null, request);
         assertThat(nullFallback.ip()).isEqualTo("203.0.113.10");
     }
 
@@ -70,7 +69,7 @@ class RawClickContextTests {
         request.addHeader("Cookie", "JSESSIONID=12345");
         request.addHeader("X-Custom-Header", "ignored");
 
-        RawClickContext ctx = RawClickContext.from(9L, request);
+        RawClickContext ctx = RawClickContext.from(request);
 
         assertThat(ctx.userAgent()).isEqualTo("Mozilla/5.0 (X11; Linux x86_64)");
         assertThat(ctx.referer()).isEqualTo("https://example.org/post");
@@ -93,7 +92,7 @@ class RawClickContextTests {
         request.addHeader("Referer", "");
         request.addHeader("Accept-Language", "  ");
 
-        RawClickContext ctx = RawClickContext.from(10L, request);
+        RawClickContext ctx = RawClickContext.from(request);
 
         assertThat(ctx.ip()).isNull();
         assertThat(ctx.userAgent()).isNull();
@@ -104,12 +103,12 @@ class RawClickContextTests {
 
     @Test
     void compactConstructorMakesUaHeadersDefensivelyUnmodifiable() {
-        RawClickContext withNullMap = new RawClickContext(1L, null, null, null, null, null);
+        RawClickContext withNullMap = new RawClickContext(null, null, null, null, null);
         assertThat(withNullMap.uaHeaders()).isEmpty();
 
         Map<String, String> mutable = new HashMap<>();
         mutable.put("User-Agent", "Mozilla/5.0");
-        RawClickContext ctx = new RawClickContext(1L, null, "Mozilla/5.0", null, null, mutable);
+        RawClickContext ctx = new RawClickContext(null, "Mozilla/5.0", null, null, mutable);
 
         mutable.put("Sec-CH-UA", "mutated");
         assertThat(ctx.uaHeaders()).doesNotContainKey("Sec-CH-UA");
@@ -119,9 +118,9 @@ class RawClickContextTests {
 
     @Test
     void fromRejectsNullRequest() {
-        assertThatThrownBy(() -> RawClickContext.from(1L, null))
+        assertThatThrownBy(() -> RawClickContext.from(null))
             .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> RawClickContext.from(1L, "203.0.113.1", null))
+        assertThatThrownBy(() -> RawClickContext.from("203.0.113.1", null))
             .isInstanceOf(NullPointerException.class);
     }
 }

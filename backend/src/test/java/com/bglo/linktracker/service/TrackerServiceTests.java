@@ -22,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.bglo.exception.SlugNotFound;
 import com.bglo.linktracker.dto.RawClickContext;
 import com.bglo.linktracker.entity.Click;
 import com.bglo.linktracker.entity.Slug;
@@ -81,10 +82,9 @@ class TrackerServiceTests {
     }
 
     @Test
-    void getUrlFromSlugPopulatesTelemetryAndGeoSavesClickAndReturnsUrl() {
+    void getSlugWithRecordClickTruePopulatesClickSavesAndReturnsSlug() {
         Slug slug = new Slug("abc12345", "https://target.example/page", 7L).setId(11L);
         RawClickContext ctx = new RawClickContext(
-            11L,
             "203.0.113.10",
             "Mozilla/5.0",
             "https://ref.example",
@@ -103,9 +103,9 @@ class TrackerServiceTests {
         });
         when(clicksRepo.save(any(Click.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        String url = trackerService.getUrlFromSlug("abc12345", ctx);
+        Slug result = trackerService.getSlug("abc12345", ctx, true);
 
-        assertThat(url).isEqualTo("https://target.example/page");
+        assertThat(result).isSameAs(slug);
 
         ArgumentCaptor<Click> clickCaptor = ArgumentCaptor.forClass(Click.class);
         InOrder order = inOrder(geoLocationService, requestTelemetryService, clicksRepo);
@@ -122,40 +122,46 @@ class TrackerServiceTests {
     }
 
     @Test
-    void getUrlFromSlugThrowsWhenSlugNotFound() {
-        RawClickContext ctx = new RawClickContext(0L, "203.0.113.10", null, null, null, Map.of());
-        when(slugsRepo.findBySlug("missing")).thenReturn(Optional.empty());
+    void getSlugWithRecordClickFalseSkipsClickEnrichmentAndPersistence() {
+        Slug slug = new Slug("abc12345", "https://target.example/page", 7L).setId(11L);
+        when(slugsRepo.findBySlug("abc12345")).thenReturn(Optional.of(slug));
 
-        assertThatThrownBy(() -> trackerService.getUrlFromSlug("missing", ctx))
-            .isInstanceOf(NoSuchElementException.class);
+        Slug result = trackerService.getSlug("abc12345", null, false);
+
+        assertThat(result).isSameAs(slug);
         verifyNoInteractions(geoLocationService, requestTelemetryService, clicksRepo);
     }
 
     @Test
-    void deleteSlugRemovesResolvedSlug() {
-        Slug slug = new Slug("abc12345", "https://example.com", 7L).setId(11L);
-        when(slugsRepo.findBySlug("abc12345")).thenReturn(Optional.of(slug));
+    void getSlugThrowsSlugNotFoundWhenMissing() {
+        RawClickContext ctx = new RawClickContext("203.0.113.10", null, null, null, Map.of());
+        when(slugsRepo.findBySlug("missing")).thenReturn(Optional.empty());
 
-        trackerService.deleteSlug("abc12345");
+        assertThatThrownBy(() -> trackerService.getSlug("missing", ctx, true))
+            .isInstanceOf(SlugNotFound.class);
+        verifyNoInteractions(geoLocationService, requestTelemetryService, clicksRepo);
+    }
+
+    @Test
+    void deleteSlugRemovesProvidedSlug() {
+        Slug slug = new Slug("abc12345", "https://example.com", 7L).setId(11L);
+
+        trackerService.deleteSlug(slug, "alice");
 
         verify(slugsRepo).delete(slug);
     }
 
     @Test
-    void deleteSlugThrowsWhenSlugNotFound() {
-        when(slugsRepo.findBySlug("missing")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> trackerService.deleteSlug("missing"))
-            .isInstanceOf(NoSuchElementException.class);
-    }
-
-    @Test
-    void updateSlugRenamesSlugAndPersists() {
+    void updateSlugRenamesSlugOwnedByUserAndPersists() {
+        User alice = new User("alice", "$2a$10$hash");
+        alice.setId(7L);
         Slug slug = new Slug("old12345", "https://example.com", 7L).setId(11L);
-        when(slugsRepo.findBySlug("old12345")).thenReturn(Optional.of(slug));
+
+        when(usersRepo.findByUsername("alice")).thenReturn(Optional.of(alice));
+        when(slugsRepo.findBySlugAndCreatedBy("old12345", 7L)).thenReturn(Optional.of(slug));
         when(slugsRepo.save(slug)).thenReturn(slug);
 
-        Slug updated = trackerService.updateSlug("old12345", "new67890");
+        Slug updated = trackerService.updateSlug("old12345", "new67890", "alice");
 
         assertThat(updated.getSlug()).isEqualTo("new67890");
         assertThat(updated.getUrl()).isEqualTo("https://example.com");
@@ -163,10 +169,18 @@ class TrackerServiceTests {
     }
 
     @Test
-    void updateSlugThrowsWhenOldSlugNotFound() {
-        when(slugsRepo.findBySlug("missing")).thenReturn(Optional.empty());
+    void updateSlugThrowsWhenUserOrOwnedSlugNotFound() {
+        when(usersRepo.findByUsername("ghost")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> trackerService.updateSlug("missing", "new67890"))
+        assertThatThrownBy(() -> trackerService.updateSlug("old12345", "new67890", "ghost"))
+            .isInstanceOf(NoSuchElementException.class);
+
+        User bob = new User("bob", "$2a$10$hash");
+        bob.setId(8L);
+        when(usersRepo.findByUsername("bob")).thenReturn(Optional.of(bob));
+        when(slugsRepo.findBySlugAndCreatedBy("old12345", 8L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> trackerService.updateSlug("old12345", "new67890", "bob"))
             .isInstanceOf(NoSuchElementException.class);
     }
 }

@@ -19,11 +19,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.session.SessionInformation;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
-import com.bglo.linktracker.dto.ChangePasswordRequest;
-import com.bglo.linktracker.dto.DeleteAccountRequest;
 
-import com.bglo.linktracker.dto.RegisterRequest;
 import com.bglo.linktracker.dto.UserDTO;
+import com.bglo.linktracker.dto.request.ChangePasswordRequest;
+import com.bglo.linktracker.dto.request.DeleteAccountRequest;
+import com.bglo.linktracker.dto.request.RegisterRequest;
 import com.bglo.linktracker.service.AuthService;
 
 // There are no login/logout methods here: Spring Security handles those URLs

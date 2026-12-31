@@ -1,4 +1,4 @@
-package com.bglo.linktracker.dto;
+package com.bglo.linktracker.dto.response;
 
 public record GeoLocationResponse(
     String query,
