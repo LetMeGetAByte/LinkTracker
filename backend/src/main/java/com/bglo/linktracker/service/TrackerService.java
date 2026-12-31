@@ -30,8 +30,8 @@ public class TrackerService {
     private final GeoLocationService geoLocationService;
     private final RequestTelemetryService requestTelemetryService;
 
-    // ASCII values offset: 0 -> 48 (0), 1 -> 65 (A), 2 -> 97 (a)
-    private final int[] OFFSETS = {48, 65, 97};
+    // ASCII offsets for different types: 0 -> 48 (0), 1 -> 65 (A), 2 -> 97 (a)
+    private final int[] TYPE_OFFSETS = {48, 65, 97};
 
     @Value("${app.slug-length}")
     private int slugLength;
@@ -39,6 +39,13 @@ public class TrackerService {
     @Transactional
     public Slug registerSlug(String url, String username) {
         String slugString = generateSlugString(slugLength);
+
+        // Recurse if slug already exists
+        // Extremely unlikely but prevents collisions
+        if (slugsRepo.existsBySlug(slugString)) {
+            return registerSlug(url, username);
+        }
+
         Long userId = usersRepo.findByUsername(username).get().getId();
         Slug slug = new Slug(slugString, url, userId);
 
@@ -86,12 +93,13 @@ public class TrackerService {
     // Returns string of random numbers and letters
     private String generateSlugString(int length) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        int ox = random.nextInt(OFFSETS.length);
         StringBuilder sb = new StringBuilder(length);
 
         // add offset to initial offset to get the ASCII values for numbers or letters
         for (int i = 0; i < length; i++) {
-            sb.append((char) (OFFSETS[ox] + random.nextInt(ox == 0 ? 10 : 26)));
+            int type_offset = random.nextInt(TYPE_OFFSETS.length);
+            int char_offset = random.nextInt(type_offset == 0 ? 10 : 26);
+            sb.append((char) (TYPE_OFFSETS[type_offset] + char_offset));
         }
 
         return sb.toString();
