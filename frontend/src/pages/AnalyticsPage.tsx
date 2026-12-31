@@ -23,13 +23,28 @@ const DUMMY_LINKS = [
 function generateDummySlugAnalytics(): SlugAnalytics[] {
   const rng = (a: number, b: number) => Math.floor((b - a) * Math.random()) + a;
 
-  return DUMMY_LINKS.map(({ slug, url }) => {
+  // Days with an exact click count, all on the first link, to check wide values
+  const spikes = new Map([[45, 998], [60, 950_000]].map(([dayOffset, clicks]) => {
+    const date = new Date();
+    date.setDate(date.getDate() + dayOffset);
+    return [toIsoDate(date), clicks] as const;
+  }));
+
+  return DUMMY_LINKS.map(({ slug, url }, linkIndex) => {
     const dd: DummyTimeData[] = [];
+    if (linkIndex === 0) {
+      for (const [date, clicks] of spikes) {
+        for (let i = 0; i < clicks; i++) {
+          dd.push({ ip: '203.0.113.1', date });
+        }
+      }
+    }
     for (let i = 0; i < rng(100, 400); i++) {
       const date = new Date();
       const ip = `${rng(0, 255)}.${rng(0, 255)}.${rng(0, 255)}.${rng(0, 255)}`;
       date.setDate(date.getDate() + rng(0, 90));
       const isoDate = toIsoDate(date);
+      if (spikes.has(isoDate)) continue;
 
       for (let j = 0; j <= rng(0, 25); j++) {
         dd.push({ ip, date: isoDate });

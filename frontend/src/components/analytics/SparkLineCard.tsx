@@ -77,11 +77,17 @@ export default function SparkLineCard({ data, label, Icon }: SparkLineCardProps)
           default:
         }
       }}
-      onFocus={() => {
-        if (isEmpty) return;
+      // Focus events bubble, and clicking moves focus from the card to the chart inside it.
+      // Only react to keyboard focus on the card itself, and to focus leaving it entirely.
+      onFocus={(event) => {
+        if (isEmpty || event.target !== event.currentTarget) return;
+        if (!event.currentTarget.matches(':focus-visible')) return;
         setXIndex((p) => (p === null ? 0 : p));
       }}
-      onBlur={() => setXIndex(null)}
+      onBlur={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        setXIndex(null);
+      }}
       role="button"
       aria-label={`Showing ${label}`}
       tabIndex={0}
@@ -118,19 +124,25 @@ export default function SparkLineCard({ data, label, Icon }: SparkLineCardProps)
             value={shown?.[1]}
             typographyProps={{
               variant:'h6',
-              sx:{ fontWeight: 'bold', flexShrink: 0 },
+              sx:{ fontWeight: 'bold', flexShrink: 0, width: 50, whiteSpace: 'nowrap' },
               component:'div'
             }}
           />
 
-          <Box sx={{ flex: 1, minWidth: 0, height: 40 }}>
+          <Box
+            sx={{ flex: 1, minWidth: 0, height: 40 }}
+            onPointerLeave={() => setXIndex(null)}
+          >
             {!isEmpty && <SparkLineChart
               height={40}
               area
               showHighlight
               color="rgb(137, 86, 255)"
               onHighlightedAxisChange={(axisItems) => {
-                setXIndex(axisItems[0]?.dataIndex ?? null);
+                // The chart also reports "no highlight" after a click or drag while still
+                // hovered, so clearing is left to onPointerLeave to avoid a flash.
+                const index = axisItems[0]?.dataIndex;
+                if (index !== undefined) setXIndex(index);
               }}
               highlightedAxis={
                 xIndex === null || !selected

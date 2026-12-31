@@ -9,7 +9,7 @@ export interface CompactNumberProps {
 
 const compactFormat = new Intl.NumberFormat(undefined, {
   notation: 'compact',
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 0,
 });
 
 export default function CompactNumber({ value, loading = false, typographyProps }: CompactNumberProps) {
