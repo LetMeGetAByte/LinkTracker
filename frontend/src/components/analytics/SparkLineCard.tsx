@@ -13,6 +13,7 @@ import { chartsAxisHighlightClasses } from '@mui/x-charts/ChartsAxisHighlight';
 import type { Icon } from '../../types/Icon';
 import CompactNumber from './CompactNumber';
 import type { DataPoint } from './types/DataPoint';
+import { formatIsoDate } from './utils/dates';
 
 export interface SparkLineCardProps {
     data: DataPoint[],
@@ -55,9 +56,15 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
   const [xIndex, setXIndex] = useState<null | number>(null);
   const settings = useMemo(() => genSettings({ data }), [data]);
 
+  const isEmpty = data.length === 0;
+  // undefined when nothing is selected, or the selection no longer exists in data
+  const selected = xIndex === null ? undefined : data[xIndex];
+  const shown = selected ?? data[data.length - 1];
+
   return (
     <Card
       onKeyDown={(event) => {
+        if (isEmpty) return;
         switch (event.key) {
           case 'ArrowLeft':
             setXIndex((p) =>
@@ -71,8 +78,10 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
         }
       }}
       onFocus={() => {
+        if (isEmpty) return;
         setXIndex((p) => (p === null ? 0 : p));
       }}
+      onBlur={() => setXIndex(null)}
       role="button"
       aria-label={`Showing ${label}`}
       tabIndex={0}
@@ -94,7 +103,7 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
                 style={{ marginRight: 8 }}
               />
           }
-          {xIndex === null ? label : `${data[xIndex]?.[0]}`}
+          {selected ? formatIsoDate(selected[0]) : label}
         </Typography>
         <Stack
           direction='row'
@@ -106,7 +115,7 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
           }}
         >
           <CompactNumber
-            value={data[xIndex ?? data.length - 1]?.[1]}
+            value={shown?.[1]}
             typographyProps={{
               variant:'h6',
               sx:{ fontWeight: 'bold', flexShrink: 0 },
@@ -115,7 +124,7 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
           />
 
           <Box sx={{ flex: 1, minWidth: 0, height: 40 }}>
-            <SparkLineChart
+            {!isEmpty && <SparkLineChart
               height={40}
               area
               showHighlight
@@ -124,12 +133,12 @@ export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProp
                 setXIndex(axisItems[0]?.dataIndex ?? null);
               }}
               highlightedAxis={
-                xIndex === null
+                xIndex === null || !selected
                   ? []
                   : [{ axisId: 'x-axis', dataIndex: xIndex }]
               }
               {...settings}
-            />
+            />}
           </Box>
         </Stack>
       </Stack>

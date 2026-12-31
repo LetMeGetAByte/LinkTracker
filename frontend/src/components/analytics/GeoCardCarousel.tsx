@@ -6,6 +6,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GeoCard from './GeoCard';
 import type { DataPoint } from './types/DataPoint';
 import type { DummyTimeData } from './types/DummyTimeData';
+import { fillDateRange } from './utils/dates';
 
 export interface GeoCardCarouselProps {
   data: DummyTimeData[];
@@ -59,13 +60,11 @@ export default function GeoCardCarousel({ data }: GeoCardCarouselProps) {
       totalsByCountry[country] = (totalsByCountry[country] ?? 0) + 1;
     }
 
-    const uniqueDates = Array.from(new Set(data.map((d) => d.date))).sort(
-      (a, b) => Date.parse(a) - Date.parse(b),
-    );
+    const dates = fillDateRange(new Set(data.map((d) => d.date)));
 
     return Object.entries(clicksByCountry)
       .map(([country, dateCounts]) => {
-        const points = uniqueDates.map((date): DataPoint => [date, dateCounts[date] ?? 0]);
+        const points = dates.map((date): DataPoint => [date, dateCounts[date] ?? 0]);
         return {
           country,
           total: totalsByCountry[country] ?? 0,

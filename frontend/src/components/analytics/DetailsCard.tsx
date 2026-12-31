@@ -18,8 +18,8 @@ import ClicksCard from './ClicksCard';
 import DailyClicksCard from './DailyClicksCard';
 import UniqueClicksCard from './UniqueClicksCard';
 import GeoCardCarousel from './GeoCardCarousel';
-import type { DataPoint } from './types/DataPoint';
 import type { SlugAnalytics } from './types/SlugAnalytics';
+import { aggregateClicks } from './utils/aggregateClicks';
 
 export interface DetailsCardProps {
   slugs: SlugAnalytics[];
@@ -31,53 +31,10 @@ export default function DetailsCard({ slugs }: DetailsCardProps) {
   const safeIndex = slugs.length > 0 ? Math.min(index, slugs.length - 1) : 0;
   const current = slugs[safeIndex];
 
-  const { totalClicks, dailyData, uniqueData } = useMemo(() => {
-    if (!current) {
-      return {
-        totalClicks: 0,
-        dailyData: [] as DataPoint[],
-        uniqueData: [] as DataPoint[],
-      };
-    }
-
-    const eventsByDate = new Map<string, string[]>();
-    for (const entry of current.data) {
-      const ips = eventsByDate.get(entry.date);
-      if (ips) {
-        ips.push(entry.ip);
-      } else {
-        eventsByDate.set(entry.date, [entry.ip]);
-      }
-    }
-
-    const sortedDates = Array.from(eventsByDate.keys()).sort(
-      (a, b) => Date.parse(a) - Date.parse(b),
-    );
-
-    const daily: DataPoint[] = [];
-    const unique: DataPoint[] = [];
-    const seen = new Set<string>();
-
-    for (const date of sortedDates) {
-      const ips = eventsByDate.get(date) ?? [];
-      daily.push([date, ips.length]);
-
-      let newUniqueCount = 0;
-      for (const ip of ips) {
-        if (!seen.has(ip)) {
-          seen.add(ip);
-          newUniqueCount++;
-        }
-      }
-      unique.push([date, newUniqueCount]);
-    }
-
-    return {
-      totalClicks: current.data.length,
-      dailyData: daily,
-      uniqueData: unique,
-    };
-  }, [current]);
+  const { totalClicks, dailyData, uniqueData } = useMemo(
+    () => aggregateClicks(current?.data ?? []),
+    [current],
+  );
 
   if (!current) {
     return null;

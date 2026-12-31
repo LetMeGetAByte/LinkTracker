@@ -7,16 +7,10 @@ import UniqueClicksCard from "../components/analytics/UniqueClicksCard";
 import ClicksCard from "../components/analytics/ClicksCard";
 import GeoCardCarousel from "../components/analytics/GeoCardCarousel";
 import DetailsCard from "../components/analytics/DetailsCard";
-import type { DataPoint } from "../components/analytics/types/DataPoint";
 import type { DummyTimeData } from "../components/analytics/types/DummyTimeData";
 import type { SlugAnalytics } from "../components/analytics/types/SlugAnalytics";
-
-const dateFormatter = (value: Date) =>
-  value.toLocaleDateString(undefined, {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+import { aggregateClicks } from "../components/analytics/utils/aggregateClicks";
+import { toIsoDate } from "../components/analytics/utils/dates";
 
 const DUMMY_LINKS = [
   { slug: 'summer-promo', url: 'https://example.com/campaigns/summer-promo-2026' },
@@ -35,10 +29,10 @@ function generateDummySlugAnalytics(): SlugAnalytics[] {
       const date = new Date();
       const ip = `${rng(0, 255)}.${rng(0, 255)}.${rng(0, 255)}.${rng(0, 255)}`;
       date.setDate(date.getDate() + rng(0, 90));
-      const fDateStr = dateFormatter(date);
+      const isoDate = toIsoDate(date);
 
       for (let j = 0; j <= rng(0, 25); j++) {
-        dd.push({ ip, date: fDateStr });
+        dd.push({ ip, date: isoDate });
       }
     }
     return { slug, url, data: dd };
@@ -48,47 +42,8 @@ function generateDummySlugAnalytics(): SlugAnalytics[] {
 export default function AnalyticsPage() {
   const [slugAnalytics] = useState<SlugAnalytics[]>(() => generateDummySlugAnalytics());
 
-  const { timeData, data, uniqueData } = useMemo(() => {
-    const dd = slugAnalytics.flatMap((s) => s.data);
-
-    const eventsByDate = new Map<string, string[]>();
-    for (const o of dd) {
-      const ips = eventsByDate.get(o.date);
-      if (ips) {
-        ips.push(o.ip);
-      } else {
-        eventsByDate.set(o.date, [o.ip]);
-      }
-    }
-
-    const sortedDates = Array.from(eventsByDate.keys()).sort(
-      (a, b) => Date.parse(a) - Date.parse(b),
-    );
-
-    const daily: DataPoint[] = [];
-    const unique: DataPoint[] = [];
-    const seen = new Set<string>();
-
-    for (const date of sortedDates) {
-      const ips = eventsByDate.get(date) ?? [];
-      daily.push([date, ips.length]);
-
-      let newUniqueCount = 0;
-      for (const ip of ips) {
-        if (!seen.has(ip)) {
-          seen.add(ip);
-          newUniqueCount++;
-        }
-      }
-      unique.push([date, newUniqueCount]);
-    }
-
-    return {
-      timeData: dd,
-      data: daily,
-      uniqueData: unique,
-    };
-  }, [slugAnalytics]);
+  const timeData = useMemo(() => slugAnalytics.flatMap((s) => s.data), [slugAnalytics]);
+  const { totalClicks, dailyData, uniqueData } = useMemo(() => aggregateClicks(timeData), [timeData]);
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
@@ -101,9 +56,9 @@ export default function AnalyticsPage() {
       >
         <ClicksCard
           label="Total Clicks"
-          value={data.reduce((a, dp) => a + dp[1], 0)}
+          value={totalClicks}
         />
-        <DailyClicksCard data={data} />
+        <DailyClicksCard data={dailyData} />
         <UniqueClicksCard data={uniqueData} />
       </Box>
       <GeoCardCarousel data={timeData} />
