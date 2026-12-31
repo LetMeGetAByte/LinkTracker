@@ -1,33 +1,40 @@
 package com.bglo.linktracker.entity;
 
+import org.jspecify.annotations.NonNull;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
 @Data
-@AllArgsConstructor
-@NoArgsConstructor
 @Entity
 @Table(name = "users")
+@NoArgsConstructor
+@RequiredArgsConstructor
 public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
+    @NonNull
+    @NotBlank
     @Column(name = "username", nullable = false, unique = true)
     private String username;
 
+    @NonNull
+    @NotBlank
     @Column(name = "password_hash", nullable = false)
-    private String password;
+    private String passwordHash;
 
     public void changePassword(String passwordHash) {
-        this.password = passwordHash;
+        this.passwordHash = passwordHash;
     }
 }

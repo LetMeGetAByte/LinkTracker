@@ -36,7 +36,7 @@ public class AuthService implements UserDetailsService {
 
         try {
             // encode() adds a random salt and hashes. We only save the result.
-            users.save(new User(0, username, passwordEncoder.encode(password))); // id 0 = new row, the database assigns the real id
+            users.save(new User(username, passwordEncoder.encode(password)));
         } catch (DataIntegrityViolationException e) {
             // Two people registered this username at the same instant and the
 			// database's unique constraint caught the second one
@@ -63,7 +63,7 @@ public class AuthService implements UserDetailsService {
 
         // Hashes can't be reversed, so matches() hashes the attempt with the
         // same salt and compares the results
-        if (!passwordEncoder.matches(password, user.getPassword())) {
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new IllegalArgumentException("Your current password is incorrect");
         }
         return user;
@@ -83,7 +83,7 @@ public class AuthService implements UserDetailsService {
         User user = users.findByUsername(normalize(rawUsername)).orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         // Spring has its own User class, so we write its full name here
-        return (org.springframework.security.core.userdetails.User.withUsername(user.getUsername()).password(user.getPassword()).roles("USER")).build();
+        return (org.springframework.security.core.userdetails.User.withUsername(user.getUsername()).password(user.getPasswordHash()).roles("USER")).build();
     }
 
     // Treat Bob and bob as the same account (names are stored in lowercase)

@@ -48,7 +48,7 @@ class AuthTests {
 	void storesHashNotPassword() throws Exception {
 		register("alice", "password1").andExpect(status().isCreated());
 		// BCrypt hashes always start with "$2"
-		assertThat(users.findByUsername("alice").orElseThrow().getPassword())
+		assertThat(users.findByUsername("alice").orElseThrow().getPasswordHash())
 				.startsWith("$2").doesNotContain("password1");
 	}
 

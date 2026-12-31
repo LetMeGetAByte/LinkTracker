@@ -12,26 +12,30 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
 
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 @Entity
 @Table(
     name = "clicks",
     indexes = @Index(name = "idx_clicks_slug_time", columnList = "slug_id, clicked_at DESC")
 )
+@Accessors(chain = true)
+@NoArgsConstructor
+@RequiredArgsConstructor
 public class Click {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NonNull
+    @NotNull
     @Column(name = "slug_id", nullable = false)
     private Long slugId;
 
@@ -60,6 +64,15 @@ public class Click {
     @Column(name = "org")
     private String org;
 
+    @Column(name = "mobile")
+    private Boolean mobile;
+
+    @Column(name = "proxy")
+    private Boolean proxy;
+
+    @Column(name = "hosting")
+    private Boolean hosting;
+
     // request headers
     @Column(name = "user_agent")
     private String userAgent;
@@ -76,11 +89,11 @@ public class Click {
     @Column(name = "os_version")
     private String osVersion;
 
-    @Column(name = "referrer_domain")
-    private String referrerDomain;
+    @Column(name = "referer_domain")
+    private String refererDomain;
 
-    @Column(name = "referrer_url")
-    private String referrerUrl;
+    @Column(name = "referer_url")
+    private String refererUrl;
 
     @Column(name = "lang")
     private String lang;
@@ -89,7 +102,6 @@ public class Click {
     @Column(name = "device_class")
     private String deviceClass;
 
-    @Builder.Default
     @ColumnDefault("false")
     @Column(name = "is_bot", nullable = false)
     private boolean isBot = false;
@@ -102,9 +114,4 @@ public class Click {
     @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "clicked_at", nullable = false, updatable = false, insertable = false)
     private Instant clickedAt;
-
-    public Click(Long slugId, String ip) {
-        this.slugId = slugId;
-        this.ip = ip;
-    }
 }

@@ -10,20 +10,18 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
 
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 @Entity
 @Table(
     name = "telemetry",
     indexes = @Index(name = "idx_telemetry_fingerprint", columnList = "fingerprint_hash")
 )
+@Accessors(chain = true)
+@NoArgsConstructor
 public class Telemetry {
 
     @Id

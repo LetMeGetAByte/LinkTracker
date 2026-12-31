@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
+import com.bglo.linktracker.dto.GeoLocationResponse;
 import com.bglo.linktracker.entity.Click;
 import com.bglo.linktracker.entity.Slug;
 import com.bglo.linktracker.entity.Telemetry;
@@ -21,6 +22,7 @@ import com.bglo.linktracker.repository.TelemetryRepo;
 import com.bglo.linktracker.repository.UsersRepo;
 
 import jakarta.persistence.EntityManager;
+import tools.jackson.databind.ObjectMapper;
 
 @DataJpaTest
 class RepositorySchemaTests {
@@ -33,13 +35,13 @@ class RepositorySchemaTests {
 
     @Test
     void usersMapsPasswordHashColumnAndQueries() {
-        User saved = usersRepo.saveAndFlush(new User(0, "alice", "$2a$10$hashvalue"));
+        User saved = usersRepo.saveAndFlush(new User("alice", "$2a$10$hashvalue"));
 
         assertThat(saved.getId()).isPositive();
         assertThat(usersRepo.existsByUsername("alice")).isTrue();
         assertThat(usersRepo.findByUsername("alice")).isPresent()
             .get()
-            .extracting(User::getPassword)
+            .extracting(User::getPasswordHash)
             .isEqualTo("$2a$10$hashvalue");
 
         // Verify the underlying column name matches ddl.sql (password_hash)
@@ -52,7 +54,7 @@ class RepositorySchemaTests {
 
     @Test
     void slugsMapsColumnsDefaultsAndQueries() {
-        User user = usersRepo.saveAndFlush(new User(0, "bob", "$2a$10$hashvalue"));
+        User user = usersRepo.saveAndFlush(new User("bob", "$2a$10$hashvalue"));
         Slug slug = slugsRepo.saveAndFlush(new Slug("abc12345", "https://example.com", user.getId()));
 
         assertThat(slug.getId()).isNotNull().isPositive();
@@ -76,36 +78,38 @@ class RepositorySchemaTests {
 
     @Test
     void clicksMapsAllColumnsAndAnalyticsQueries() {
-        User user = usersRepo.saveAndFlush(new User(0, "carol", "$2a$10$hashvalue"));
+        User user = usersRepo.saveAndFlush(new User("carol", "$2a$10$hashvalue"));
         Slug slug = slugsRepo.saveAndFlush(new Slug("xyz98765", "https://example.org", user.getId()));
 
         byte[] visitorHash = "visitor-hmac-bytes".getBytes(StandardCharsets.UTF_8);
 
-        Click humanClick = Click.builder()
-            .slugId(slug.getId())
-            .ip("203.0.113.10")
-            .country("US")
-            .region("NY")
-            .city("New York")
-            .zip("10001")
-            .ipTimezone("America/New_York")
-            .isp("Example ISP")
-            .org("Example Org")
-            .userAgent("Mozilla/5.0")
-            .browser("Firefox")
-            .os("Linux")
-            .browserVersion("133.0")
-            .osVersion("6.12")
-            .referrerDomain("news.ycombinator.com")
-            .referrerUrl("https://news.ycombinator.com/item?id=1")
-            .lang("en-US")
-            .deviceClass("desktop")
-            .isBot(false)
-            .visitorHash(visitorHash)
-            .build();
+        Click humanClick = new Click(slug.getId())
+            .setIp("203.0.113.10")
+            .setCountry("US")
+            .setRegion("NY")
+            .setCity("New York")
+            .setZip("10001")
+            .setIpTimezone("America/New_York")
+            .setIsp("Example ISP")
+            .setOrg("Example Org")
+            .setMobile(false)
+            .setProxy(true)
+            .setHosting(false)
+            .setUserAgent("Mozilla/5.0")
+            .setBrowser("Firefox")
+            .setOs("Linux")
+            .setBrowserVersion("133.0")
+            .setOsVersion("6.12")
+            .setRefererDomain("news.ycombinator.com")
+            .setRefererUrl("https://news.ycombinator.com/item?id=1")
+            .setLang("en-US")
+            .setDeviceClass("desktop")
+            .setBot(false)
+            .setVisitorHash(visitorHash);
 
-        Click botClick = new Click(slug.getId(), "198.51.100.42");
-        botClick.setBot(true);
+        Click botClick = new Click(slug.getId())
+            .setIp("198.51.100.42")
+            .setBot(true);
 
         Click savedHuman = clicksRepo.saveAndFlush(humanClick);
         Click savedBot = clicksRepo.saveAndFlush(botClick);
@@ -121,13 +125,16 @@ class RepositorySchemaTests {
         assertThat(reloaded.getIpTimezone()).isEqualTo("America/New_York");
         assertThat(reloaded.getIsp()).isEqualTo("Example ISP");
         assertThat(reloaded.getOrg()).isEqualTo("Example Org");
+        assertThat(reloaded.getMobile()).isFalse();
+        assertThat(reloaded.getProxy()).isTrue();
+        assertThat(reloaded.getHosting()).isFalse();
         assertThat(reloaded.getUserAgent()).isEqualTo("Mozilla/5.0");
         assertThat(reloaded.getBrowser()).isEqualTo("Firefox");
         assertThat(reloaded.getOs()).isEqualTo("Linux");
         assertThat(reloaded.getBrowserVersion()).isEqualTo("133.0");
         assertThat(reloaded.getOsVersion()).isEqualTo("6.12");
-        assertThat(reloaded.getReferrerDomain()).isEqualTo("news.ycombinator.com");
-        assertThat(reloaded.getReferrerUrl()).isEqualTo("https://news.ycombinator.com/item?id=1");
+        assertThat(reloaded.getRefererDomain()).isEqualTo("news.ycombinator.com");
+        assertThat(reloaded.getRefererUrl()).isEqualTo("https://news.ycombinator.com/item?id=1");
         assertThat(reloaded.getLang()).isEqualTo("en-US");
         assertThat(reloaded.getDeviceClass()).isEqualTo("desktop");
         assertThat(reloaded.isBot()).isFalse();
@@ -152,21 +159,20 @@ class RepositorySchemaTests {
 
     @Test
     void telemetryMapsJsonbByteaSmallintAndQueries() {
-        User user = usersRepo.saveAndFlush(new User(0, "dave", "$2a$10$hashvalue"));
+        User user = usersRepo.saveAndFlush(new User("dave", "$2a$10$hashvalue"));
         Slug slug = slugsRepo.saveAndFlush(new Slug("tel12345", "https://example.net", user.getId()));
-        Click click = clicksRepo.saveAndFlush(new Click(slug.getId(), "203.0.113.99"));
+        Click click = clicksRepo.saveAndFlush(new Click(slug.getId()).setIp("203.0.113.99"));
 
         byte[] fingerprint = "fp-sha256-bytes".getBytes(StandardCharsets.UTF_8);
-        Telemetry telemetry = Telemetry.builder()
-            .clickId(click.getId())
-            .jsTimezone("America/New_York")
-            .utcOffset((short) -300)
-            .screenWidth((short) 1920)
-            .screenHeight((short) 1080)
-            .webdriverFlag(false)
-            .hardwareHints(Map.of("cores", 8, "memoryGb", 16, "platform", "Linux"))
-            .fingerprintHash(fingerprint)
-            .build();
+        Telemetry telemetry = new Telemetry()
+            .setClickId(click.getId())
+            .setJsTimezone("America/New_York")
+            .setUtcOffset((short) -300)
+            .setScreenWidth((short) 1920)
+            .setScreenHeight((short) 1080)
+            .setWebdriverFlag(false)
+            .setHardwareHints(Map.of("cores", 8, "memoryGb", 16, "platform", "Linux"))
+            .setFingerprintHash(fingerprint);
 
         telemetryRepo.saveAndFlush(telemetry);
         entityManager.clear();
@@ -189,5 +195,37 @@ class RepositorySchemaTests {
             .containsExactly(click.getId());
         assertThat(telemetryRepo.findByClickIdIn(List.of(click.getId())))
             .hasSize(1);
+    }
+
+    @Test
+    void geoLocationResponseDeserializesIpApiFields16983865() {
+        String json = """
+            {
+                "query": "24.48.0.1",
+                "country": "Canada",
+                "region": "Quebec",
+                "city": "Montreal",
+                "zip": "H1K",
+                "timezone": "America/Toronto",
+                "isp": "Le Groupe Videotron Ltee",
+                "org": "Videotron Ltee",
+                "mobile": false,
+                "proxy": true,
+                "hosting": false
+            }
+            """;
+
+        GeoLocationResponse resp = new ObjectMapper().readValue(json, GeoLocationResponse.class);
+        assertThat(resp.query()).isEqualTo("24.48.0.1");
+        assertThat(resp.country()).isEqualTo("Canada");
+        assertThat(resp.region()).isEqualTo("Quebec");
+        assertThat(resp.city()).isEqualTo("Montreal");
+        assertThat(resp.zip()).isEqualTo("H1K");
+        assertThat(resp.timezone()).isEqualTo("America/Toronto");
+        assertThat(resp.isp()).isEqualTo("Le Groupe Videotron Ltee");
+        assertThat(resp.org()).isEqualTo("Videotron Ltee");
+        assertThat(resp.mobile()).isFalse();
+        assertThat(resp.proxy()).isTrue();
+        assertThat(resp.hosting()).isFalse();
     }
 }
