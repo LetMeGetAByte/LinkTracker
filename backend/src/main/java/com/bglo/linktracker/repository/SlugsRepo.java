@@ -1,9 +1,18 @@
 package com.bglo.linktracker.repository;
 
-import com.bglo.linktracker.entity.Slug;
-import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
 import java.util.Optional;
 
-public interface SlugsRepo extends JpaRepository<Slug, Integer> {
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.bglo.linktracker.entity.Slug;
+
+public interface SlugsRepo extends JpaRepository<Slug, Long> {
     Optional<Slug> findBySlug(String slug);
+
+    boolean existsBySlug(String slug);
+
+    List<Slug> findByCreatedBy(Long createdBy);
+
+    List<Slug> findByCreatedByOrderByCreatedAtDesc(Long createdBy);
 }

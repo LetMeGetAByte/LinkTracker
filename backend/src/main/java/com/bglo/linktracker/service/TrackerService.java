@@ -58,7 +58,7 @@ public class TrackerService {
     @Transactional
     public Slug registerSlug(String url, String username) {
         String slugString = generateSlug(slugLength);
-        int userId = usersRepo.findByUsername(username).get().getId();
+        Long userId = usersRepo.findByUsername(username).get().getId();
         Slug slug = new Slug(slugString, url, userId);
         return slugsRepo.save(slug);
     }

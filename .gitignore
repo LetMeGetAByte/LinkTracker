@@ -70,3 +70,6 @@ buildNumber.properties
 
 # Environment file
 *.env
+
+# DBeaver
+.dbeaver/

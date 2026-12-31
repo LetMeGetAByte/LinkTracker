@@ -1,0 +1,1 @@
+drop table if exists telemetry, clicks, slugs, users;
