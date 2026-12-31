@@ -25,6 +25,9 @@ create table if not exists clicks(
 	ip_timezone text,
 	isp text,
 	org text,
+	mobile boolean,
+	proxy boolean,
+	hosting boolean,
 	
 	-- request headers
 	user_agent text,
@@ -33,8 +36,8 @@ create table if not exists clicks(
 	browser_version text,
 	os_version text,
 	
-	referrer_domain text,
-	referrer_url text,
+	referer_domain text,
+	referer_url text,
 	
 	lang text,
 	
