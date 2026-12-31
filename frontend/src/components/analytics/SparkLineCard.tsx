@@ -52,7 +52,7 @@ function genSettings({ data }: Omit<SparkLineCardProps, "label" | "Icon">) {
     axisHighlight: { x: 'line' }
 } as SparkLineChartProps};
 
-export default function DailyClicksCard({ data, label, Icon }: SparkLineCardProps) {
+export default function SparkLineCard({ data, label, Icon }: SparkLineCardProps) {
   const [xIndex, setXIndex] = useState<null | number>(null);
   const settings = useMemo(() => genSettings({ data }), [data]);
 
